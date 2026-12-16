@@ -1,0 +1,6 @@
+{
+  "name": "Koinonia Praxis: Pastoral Care Observatory",
+  "description": "South African Practical Theology observatory for pastoral care training, congregational profiling, and mutual care workshops.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
