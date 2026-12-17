@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and access role stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["student", "supervisor", "admin"],
+          "description": "RBAC role for the user; defaults to student on initial sign-in."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Display name sourced from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified email address of the authenticated user."
+        },
+        "cohortId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional cohort identifier assigned to the student, or null."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["af", "en"],
+          "description": "Preferred session language ('af' or 'en')."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the user document is first created."
+        }
+      },
+      "required": ["role", "displayName", "email", "cohortId", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profiles keyed by Firebase Authentication UID."
+    }
+  }
+}

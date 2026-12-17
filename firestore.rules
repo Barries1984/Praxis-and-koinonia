@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['role', 'displayName', 'email', 'cohortId', 'language', 'createdAt']) &&
+        data.keys().hasOnly(['role', 'displayName', 'email', 'cohortId', 'language', 'createdAt']) &&
+        data.role is string &&
+        data.role in ['student', 'supervisor', 'practitioner', 'admin'] &&
+        data.displayName is string &&
+        data.displayName.size() <= 120 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        (data.cohortId == null || (data.cohortId is string && data.cohortId.size() <= 64 && data.cohortId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        data.language is string &&
+        data.language in ['af', 'en'] &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().role == 'student' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email &&
+        (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['cohortId']))
+        );
+
+      allow delete: if false;
+    }
+  }
+}

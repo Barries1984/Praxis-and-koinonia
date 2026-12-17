@@ -3,13 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import { AboutDrawer } from './components/AboutDrawer';
 import { AdminDrawer } from './components/AdminDrawer';
+import { AuthScreen } from './components/AuthScreen';
 import { RoleplaySimulator } from './components/RoleplaySimulator';
 import { TopBar } from './components/TopBar';
 import { TopicAndProfileView } from './components/TopicAndProfileView';
 import { TrackLandingView } from './components/TrackLandingView';
+import { useAuth } from './hooks/useAuth';
 import { usePraxisState } from './hooks/usePraxisState';
 import type {
   AcademicTierId,
@@ -17,7 +20,60 @@ import type {
   WorkspaceStage,
 } from './types/praxis';
 
-export default function App() {
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class AppErrorBoundary extends Component<
+  { children: ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return {
+      hasError: true,
+      message: error.message || 'An unexpected error occurred.',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Application error boundary caught error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center px-6">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8">
+            <h1 className="text-xl font-semibold text-slate-900">
+              Something went wrong
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {this.state.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              Reload Application
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function AuthenticatedObservatory({
+  onSignOut,
+}: {
+  onSignOut: () => Promise<void>;
+}) {
   const {
     state,
     justReset,
@@ -135,6 +191,16 @@ export default function App() {
             >
               {state.language === 'af' ? 'Admin-paneel' : 'Admin Panel'}
             </button>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="text-slate-500 underline underline-offset-4 hover:text-slate-800 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+            >
+              {state.language === 'af' ? 'Meld af' : 'Sign out'}
+            </button>
           </div>
         </div>
       </footer>
@@ -153,5 +219,34 @@ export default function App() {
         onClose={() => setAdminOpen(false)}
       />
     </div>
+  );
+}
+
+export default function App() {
+  const { user, loading, error, signIn, signOut } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center px-6">
+        <div className="flex items-center gap-3 text-sm font-medium text-slate-700">
+          <Loader2 className="h-5 w-5 animate-spin text-sky-800" aria-hidden="true" />
+          <span>Koinonia Praxis · Verifying session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AppErrorBoundary>
+        <AuthScreen onSignIn={signIn} error={error} />
+      </AppErrorBoundary>
+    );
+  }
+
+  return (
+    <AppErrorBoundary>
+      <AuthenticatedObservatory onSignOut={signOut} />
+    </AppErrorBoundary>
   );
 }
