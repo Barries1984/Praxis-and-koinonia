@@ -1,18 +1,28 @@
 import {
+  arrayUnion,
+  collection,
   doc,
   getDoc,
+  getDocs,
+  increment,
+  limit,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import {
   OperationType,
+  auth,
   db,
   handleFirestoreError,
   type AuthUser,
 } from './firebase';
+import type { PraxisSession, PraxisTurn, SessionMode } from '../types/record';
+import { makeParticipantCode } from '../utils/participantCode';
 
-export type UserRole = 'student' | 'supervisor' | 'admin';
+export type UserRole = 'student' | 'supervisor' | 'practitioner' | 'admin';
 
 export interface UserProfile {
   uid: string;
@@ -24,16 +34,33 @@ export interface UserProfile {
   createdAt: unknown;
 }
 
+export interface CreateSessionInput {
+  id?: string;
+  ownerUid?: string;
+  participantCode?: string;
+  mode: SessionMode;
+  tierId: PraxisSession['tierId'];
+  personaId: string;
+  scenarioId: string;
+  language: PraxisSession['language'];
+  startedAt?: string;
+}
+
 const VALID_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
-function assertValidUid(uid: string): void {
-  if (!VALID_ID_PATTERN.test(uid)) {
-    throw new Error(`Invalid user document ID: ${uid}`);
+function assertValidId(id: string, label = 'document'): void {
+  if (!VALID_ID_PATTERN.test(id)) {
+    throw new Error(`Invalid ${label} ID: ${id}`);
   }
 }
 
 function isValidRole(value: unknown): value is UserRole {
-  return value === 'student' || value === 'supervisor' || value === 'admin';
+  return (
+    value === 'student' ||
+    value === 'supervisor' ||
+    value === 'practitioner' ||
+    value === 'admin'
+  );
 }
 
 function sanitizeDisplayName(rawName: string | null, email: string): string {
@@ -51,7 +78,7 @@ function sanitizeEmail(rawEmail: string | null): string {
 }
 
 export async function getUser(uid: string): Promise<UserProfile | null> {
-  assertValidUid(uid);
+  assertValidId(uid, 'user');
   const path = `users/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'users', uid));
@@ -110,7 +137,7 @@ export async function ensureUserProfile(
 }
 
 export async function setUserRole(uid: string, role: UserRole): Promise<void> {
-  assertValidUid(uid);
+  assertValidId(uid, 'user');
   if (!isValidRole(role)) {
     throw new Error(`Invalid user role: ${String(role)}`);
   }
@@ -121,4 +148,311 @@ export async function setUserRole(uid: string, role: UserRole): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+function parseTurn(raw: unknown, fallbackIndex: number): PraxisTurn {
+  const obj =
+    typeof raw === 'object' && raw !== null
+      ? (raw as Record<string, unknown>)
+      : {};
+  const speaker =
+    obj.speaker === 'system' ||
+    obj.speaker === 'persona' ||
+    obj.speaker === 'student' ||
+    obj.speaker === 'supervisor'
+      ? obj.speaker
+      : 'system';
+
+  const rawOsmer =
+    typeof obj.osmer === 'object' && obj.osmer !== null
+      ? (obj.osmer as Record<string, unknown>)
+      : null;
+
+  return {
+    index: typeof obj.index === 'number' ? obj.index : fallbackIndex,
+    timestamp: typeof obj.timestamp === 'string' ? obj.timestamp : '',
+    speaker,
+    text: typeof obj.text === 'string' ? obj.text : '',
+    stance: typeof obj.stance === 'string' ? obj.stance : null,
+    trustDelta: typeof obj.trustDelta === 'number' ? obj.trustDelta : null,
+    safeguardFlags: Array.isArray(obj.safeguardFlags)
+      ? obj.safeguardFlags.filter((f): f is string => typeof f === 'string')
+      : [],
+    osmer: rawOsmer
+      ? {
+          descriptive: Number(rawOsmer.descriptive ?? 0),
+          interpretive: Number(rawOsmer.interpretive ?? 0),
+          normative: Number(rawOsmer.normative ?? 0),
+          pragmatic: Number(rawOsmer.pragmatic ?? 0),
+        }
+      : null,
+  };
+}
+
+function parseSession(id: string, data: Record<string, unknown>): PraxisSession {
+  const turns = Array.isArray(data.turns)
+    ? data.turns.map((turn, idx) => parseTurn(turn, idx))
+    : [];
+
+  const tierId =
+    data.tierId === 'entry' ||
+    data.tierId === 'honours' ||
+    data.tierId === 'doctoral'
+      ? data.tierId
+      : 'entry';
+
+  const mode: SessionMode =
+    data.mode === 'research' ? 'research' : 'formative';
+
+  return {
+    id,
+    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
+    participantCode:
+      typeof data.participantCode === 'string' ? data.participantCode : '',
+    mode,
+    tierId,
+    personaId: typeof data.personaId === 'string' ? data.personaId : '',
+    scenarioId: typeof data.scenarioId === 'string' ? data.scenarioId : '',
+    language: data.language === 'en' ? 'en' : 'af',
+    startedAt: typeof data.startedAt === 'string' ? data.startedAt : '',
+    endedAt: typeof data.endedAt === 'string' ? data.endedAt : null,
+    turnCount:
+      typeof data.turnCount === 'number' ? data.turnCount : turns.length,
+    turns,
+  };
+}
+
+function sanitizeTurn(turn: PraxisTurn): PraxisTurn {
+  return {
+    index: turn.index,
+    timestamp: turn.timestamp || new Date().toISOString(),
+    speaker: turn.speaker,
+    text: turn.text,
+    stance: turn.stance ?? null,
+    trustDelta: turn.trustDelta ?? null,
+    safeguardFlags: Array.isArray(turn.safeguardFlags)
+      ? turn.safeguardFlags.slice(0, 50)
+      : [],
+    osmer: turn.osmer
+      ? {
+          descriptive: turn.osmer.descriptive,
+          interpretive: turn.osmer.interpretive,
+          normative: turn.osmer.normative,
+          pragmatic: turn.osmer.pragmatic,
+        }
+      : null,
+  };
+}
+
+export async function createSession(
+  input: CreateSessionInput
+): Promise<PraxisSession> {
+  const activeUid = auth.currentUser?.uid;
+  const ownerUid = input.ownerUid ?? activeUid;
+  if (!ownerUid) {
+    throw new Error('Authenticated user required to create a session.');
+  }
+  assertValidId(ownerUid, 'ownerUid');
+
+  const sessionRef = input.id
+    ? (assertValidId(input.id, 'session'), doc(db, 'sessions', input.id))
+    : doc(collection(db, 'sessions'));
+
+  const session: PraxisSession = {
+    id: sessionRef.id,
+    ownerUid,
+    participantCode:
+      input.participantCode?.trim() || makeParticipantCode(input.tierId),
+    mode: input.mode,
+    tierId: input.tierId,
+    personaId: input.personaId.slice(0, 64),
+    scenarioId: input.scenarioId.slice(0, 128),
+    language: input.language,
+    startedAt: input.startedAt ?? new Date().toISOString(),
+    endedAt: null,
+    turnCount: 0,
+    turns: [],
+  };
+
+  const path = `sessions/${session.id}`;
+  try {
+    await setDoc(sessionRef, session);
+    return session;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function appendTurn(
+  sessionId: string,
+  turn: PraxisTurn
+): Promise<void> {
+  assertValidId(sessionId, 'session');
+  const path = `sessions/${sessionId}`;
+  const cleanTurn = sanitizeTurn(turn);
+
+  try {
+    await updateDoc(doc(db, 'sessions', sessionId), {
+      turns: arrayUnion(cleanTurn),
+      turnCount: increment(1),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function closeSession(sessionId: string): Promise<void> {
+  assertValidId(sessionId, 'session');
+  const path = `sessions/${sessionId}`;
+
+  try {
+    await updateDoc(doc(db, 'sessions', sessionId), {
+      endedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function getSession(
+  sessionId: string
+): Promise<PraxisSession | null> {
+  assertValidId(sessionId, 'session');
+  const path = `sessions/${sessionId}`;
+
+  try {
+    const snap = await getDoc(doc(db, 'sessions', sessionId));
+    if (!snap.exists()) {
+      return null;
+    }
+    return parseSession(snap.id, snap.data() as Record<string, unknown>);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function listMySessions(): Promise<PraxisSession[]> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    return [];
+  }
+
+  const path = 'sessions';
+  try {
+    const q = query(
+      collection(db, 'sessions'),
+      where('ownerUid', '==', uid),
+      limit(50)
+    );
+    const snapshot = await getDocs(q);
+    const sessions = snapshot.docs.map((d) =>
+      parseSession(d.id, d.data() as Record<string, unknown>)
+    );
+    return sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export async function exportSessionCsv(sessionId: string): Promise<string> {
+  const session = await getSession(sessionId);
+  if (!session) {
+    throw new Error(`Session not found: ${sessionId}`);
+  }
+
+  const headers = [
+    'sessionId',
+    'participantCode',
+    'mode',
+    'tierId',
+    'personaId',
+    'scenarioId',
+    'language',
+    'startedAt',
+    'endedAt',
+    'turnCount',
+    'turnIndex',
+    'turnTimestamp',
+    'speaker',
+    'stance',
+    'trustDelta',
+    'safeguardFlags',
+    'osmerDescriptive',
+    'osmerInterpretive',
+    'osmerNormative',
+    'osmerPragmatic',
+    'text',
+  ];
+
+  const rows: string[] = [headers.join(',')];
+
+  if (session.turns.length === 0) {
+    rows.push(
+      [
+        session.id,
+        session.participantCode,
+        session.mode,
+        session.tierId,
+        session.personaId,
+        session.scenarioId,
+        session.language,
+        session.startedAt,
+        session.endedAt ?? '',
+        session.turnCount,
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  } else {
+    for (const turn of session.turns) {
+      rows.push(
+        [
+          session.id,
+          session.participantCode,
+          session.mode,
+          session.tierId,
+          session.personaId,
+          session.scenarioId,
+          session.language,
+          session.startedAt,
+          session.endedAt ?? '',
+          session.turnCount,
+          turn.index,
+          turn.timestamp,
+          turn.speaker,
+          turn.stance ?? '',
+          turn.trustDelta ?? '',
+          turn.safeguardFlags.join('; '),
+          turn.osmer?.descriptive ?? '',
+          turn.osmer?.interpretive ?? '',
+          turn.osmer?.normative ?? '',
+          turn.osmer?.pragmatic ?? '',
+          turn.text,
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+  }
+
+  return rows.join('\n');
 }

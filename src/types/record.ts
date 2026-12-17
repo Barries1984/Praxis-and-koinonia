@@ -1,0 +1,32 @@
+export type SessionMode = 'formative' | 'research';
+
+export interface PraxisTurn {
+  index: number;
+  timestamp: string; // ISO string
+  speaker: 'system' | 'persona' | 'student' | 'supervisor';
+  text: string;
+  stance: string | null;
+  trustDelta: number | null; // -1 | 0 | 1
+  safeguardFlags: string[];
+  osmer: {
+    descriptive: number;
+    interpretive: number;
+    normative: number;
+    pragmatic: number;
+  } | null;
+}
+
+export interface PraxisSession {
+  id: string;
+  ownerUid: string;
+  participantCode: string; // e.g. PRAXIS-NQF10-042
+  mode: SessionMode;
+  tierId: 'entry' | 'honours' | 'doctoral';
+  personaId: string;
+  scenarioId: string;
+  language: 'af' | 'en';
+  startedAt: string;
+  endedAt: string | null;
+  turnCount: number;
+  turns: PraxisTurn[];
+}

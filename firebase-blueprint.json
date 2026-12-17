@@ -7,7 +7,7 @@
       "properties": {
         "role": {
           "type": "string",
-          "enum": ["student", "supervisor", "admin"],
+          "enum": ["student", "supervisor", "practitioner", "admin"],
           "description": "RBAC role for the user; defaults to student on initial sign-in."
         },
         "displayName": {
@@ -41,6 +41,88 @@
         }
       },
       "required": ["role", "displayName", "email", "cohortId", "language", "createdAt"]
+    },
+    "PraxisSession": {
+      "title": "PraxisSession",
+      "description": "Recorded pastoral roleplay session for supervisor review and research export.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Session document identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the participant owning this session."
+        },
+        "participantCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^PRAXIS-(ENTRY|HONS|NQF10)-[0-9]{3}$",
+          "description": "Anonymized participant code for research export."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["formative", "research"],
+          "description": "Session recording mode."
+        },
+        "tierId": {
+          "type": "string",
+          "enum": ["entry", "honours", "doctoral"],
+          "description": "Academic or community track identifier."
+        },
+        "personaId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active roleplay persona identifier."
+        },
+        "scenarioId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Active scenario identifier."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["af", "en"],
+          "description": "Session language."
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when session started."
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when session closed, or null."
+        },
+        "turnCount": {
+          "type": "number",
+          "description": "Total number of recorded turns."
+        },
+        "turns": {
+          "type": "array",
+          "description": "Ordered array of PraxisTurn objects recorded during the session."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "participantCode",
+        "mode",
+        "tierId",
+        "personaId",
+        "scenarioId",
+        "language",
+        "startedAt",
+        "endedAt",
+        "turnCount",
+        "turns"
+      ]
     }
   },
   "firestore": {
@@ -49,6 +131,12 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "User profiles keyed by Firebase Authentication UID."
+    },
+    "/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/PraxisSession"
+      },
+      "description": "Recorded pastoral roleplay sessions keyed by session ID."
     }
   }
 }
