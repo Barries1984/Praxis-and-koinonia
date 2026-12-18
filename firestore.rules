@@ -83,11 +83,35 @@ service cloud.firestore {
         (resource.data.ownerUid == request.auth.uid || isAdmin());
       allow list: if isVerifiedUser() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      // Creation: owner only, turns must start empty, count must start at 0
       allow create: if isValidId(sessionId) && isVerifiedUser() &&
         request.resource.data.ownerUid == request.auth.uid &&
-        request.resource.data.mode in ['formative', 'research'];
+        request.resource.data.mode in ['formative', 'research'] &&
+        request.resource.data.turns.size() == 0 &&
+        request.resource.data.turnCount == 0 &&
+        request.resource.data.endedAt == null &&
+        request.resource.data.participantCode is string &&
+        request.resource.data.participantCode.size() <= 32;
+
+      // Update: only append turns, bump count, or close the session.
+      // Every other field is immutable after creation.
       allow update: if isValidId(sessionId) && isVerifiedUser() &&
-        (resource.data.ownerUid == request.auth.uid || isAdmin());
+        (resource.data.ownerUid == request.auth.uid || isAdmin()) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.participantCode == resource.data.participantCode &&
+        request.resource.data.mode == resource.data.mode &&
+        request.resource.data.tierId == resource.data.tierId &&
+        request.resource.data.personaId == resource.data.personaId &&
+        request.resource.data.scenarioId == resource.data.scenarioId &&
+        request.resource.data.language == resource.data.language &&
+        request.resource.data.startedAt == resource.data.startedAt &&
+        // turns may only be appended, never rewritten or removed
+        request.resource.data.turns.size() >= resource.data.turns.size() &&
+        request.resource.data.turnCount == request.resource.data.turns.size() &&
+        // endedAt may be set once, from null
+        (resource.data.endedAt == null || request.resource.data.endedAt == resource.data.endedAt);
+
       allow delete: if false;
     }
   }

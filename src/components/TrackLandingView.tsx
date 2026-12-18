@@ -83,6 +83,13 @@ export function TrackLandingView({
               <p className="mt-3.5 text-base leading-relaxed text-slate-600">
                 {t(UI_COPY.hero.subtitle, language)}
               </p>
+              <button
+                type="button"
+                onClick={onOpenAbout}
+                className="mt-2.5 text-left text-sm font-medium text-sky-900 underline decoration-sky-700/40 underline-offset-4 transition-colors hover:text-sky-700 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+              >
+                {t(UI_COPY.hero.historyLine, language)}
+              </button>
             </div>
 
             {/* Front-Screen Session Language Selector & Continue Shortcut */}

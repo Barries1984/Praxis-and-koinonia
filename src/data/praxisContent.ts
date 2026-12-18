@@ -59,6 +59,10 @@ export const UI_COPY = {
       af: 'Oorbrug die gaping tussen pastorale teorie en geleefde gemeentepraktyk deur gestruktureerde profilering, nie-dwingende rolspel en ’n herhaalbare werkswinkel vir onderlinge sorg.',
       en: 'Bridge the gap between pastoral theory and lived congregational practice through structured profiling, non-coercive roleplay, and a repeatable workshop for mutual care.',
     },
+    historyLine: {
+      af: 'Van die sieketroosters (1703) tot onderlinge sorg vandag - ’n tradisie van sorg wat terugkeer na die gemeente.',
+      en: 'From the sieketroosters (1703) to mutual care today - a tradition of care returning to the congregation.',
+    },
     quickFacts: [
       {
         af: 'Priesterskap van alle gelowiges (onderlinge sorg)',
@@ -197,6 +201,62 @@ export const UI_COPY = {
     },
     close: { af: 'Sluit', en: 'Close' },
     sections: [
+      {
+        heading: {
+          af: 'Historiese Ontwikkeling van Pastorale Sorg in Suid-Afrika',
+          en: 'Historical Development of Pastoral Care in South Africa',
+        },
+        body: {
+          af: 'Van die sewentiende-eeuse sieketroosters tot hedendaagse onderlinge sorg in die gemeente.',
+          en: 'From seventeenth-century sieketroosters to contemporary mutual care in the congregation.',
+        },
+        eras: [
+          {
+            label: {
+              af: 'ERA 1 — Vroeë Koloniale Oorsprong & die VOC-Tydperk (17de–18de eeu)',
+              en: 'ERA 1 — Early Colonial Origins & the VOC Period (17th–18th Century)',
+            },
+            text: {
+              af: 'Die vroegste georganiseerde vorme van pastorale sorg in Suid-Afrika gaan terug na die “sieketroosters” wat op VOC-skepe op pad na die Ooste verby die Kaap diens gedoen het. Ná die stigting van die Kaapse nedersetting het amptelike geloofsgemeenskappe tot stand gekom. Teen 1703 het die kerkraad van die NG Kerk in Kaapstad die militêre personeel by die Kasteel as ’n afsonderlike groep geïdentifiseer wat gerigte pastorale bediening nodig gehad het.',
+              en: 'The first organised forms of pastoral care in South Africa trace back to the “sieketroosters” who served on VOC ships passing the Cape en route to the East. After the Cape settlement was founded, official faith communities formed. By 1703 the church council of the NG Kerk in Cape Town had identified the military personnel at the Castle as a specific group needing targeted pastoral ministry.',
+            },
+          },
+          {
+            label: {
+              af: 'ERA 2 — Die 19de Eeu & die Opkoms van die Veldprediker',
+              en: 'ERA 2 — The 19th Century & the Rise of the Veldprediker',
+            },
+            text: {
+              af: 'Met die eerste Britse besetting in 1795 en regdeur die 19de eeu het gevestigde Britse en Anglikaanse kapelaanskapstrukture ontstaan om troepe te bedien, terwyl heelwat ander kerklike bediening deeltyds deur burgerlike predikante gedra is. Binne die Afrikaanse kerktradisie het ’n eiesoortige veldvorm van pastorale sorg tydens die Basoeto-oorlog van 1865 gegroei toe predikante saam met die burgers uitgestuur is. Dit het tydens die Anglo-Boereoorlog (1899–1902) tot volle bloei gekom in die amptelike rol van die “Veldprediker”, wat troepe op die slagveld vergesel en pastorale sorg in krygsgevangene- en konsentrasiekampe gebied het.',
+              en: 'With the first British occupation in 1795 and through the 19th century, established British and Anglican chaplaincy structures appeared to serve troops, while much other church ministry was carried by civilian ministers part-time. Within the Afrikaans church tradition a distinct field form of pastoral care grew during the Basoeto War of 1865, when ministers were sent with the burghers. This flourished in the Anglo-Boer War (1899–1902) in the official role of the “Veldprediker”, who accompanied troops on the battlefield and offered pastoral care in prisoner-of-war and concentration camps.',
+            },
+          },
+          {
+            label: {
+              af: 'ERA 3 — Die 20ste Eeu: Institusionalisering en Klerikalisering',
+              en: 'ERA 3 — The 20th Century: Institutionalisation and Clericalisation',
+            },
+            text: {
+              af: 'Ná die Unie van Suid-Afrika (1910) en die totstandkoming van die Unieverdedigingsmag (1912) is deeltydse en voltydse pastorale versorgers formeel oor kerkverbande heen geïnstitusionaliseer en georden. Deur die loop van die 20ste eeu het pastorale sorg in die gemeentelewe egter toenemend ’n klerikale, predikant-gesentreerde funksie geword. Die klem het verskuif na formele institusionele huisbesoek en krisisberadingsmodelle wat alleen deur die geordende leraar behartig is, waardeur die gemeente se eie agentskap in onderlinge sorg grootliks verlore gegaan het.',
+              en: 'After the Union of South Africa (1910) and the Union Defence Force (1912), part-time and full-time pastoral carers were formally institutionalised and ordained across denominations. But through the 20th century pastoral care in congregational life increasingly became a clerical, minister-centred function. Focus shifted to formal institutional home visiting and crisis counselling models handled by the ordained minister alone, and the congregation’s own agency in mutual care was largely lost in the process.',
+            },
+          },
+          {
+            label: {
+              af: 'ERA 4 — Hedendaagse Ontwikkeling: Herbesinning en Onderlinge Sorg',
+              en: 'ERA 4 — Contemporary Development: Reimagining Care and Onderlinge Sorg',
+            },
+            text: {
+              af: 'Onlangse Suid-Afrikaanse prakties-teologiese navorsing (onder andere deur John Klaasen, Christopher Magezi, en Roeland, Breed & Denton) wys op ’n geleefde historiese probleem van verskraalde pastorale sorg en ’n gaping tussen akademiese besinning en alledaagse bedieningspraktyk op grondvlak. In die mees onlangse teologiese ontwikkeling (in aansluiting by Jan van Arkel, Daniël Louw en Malan Nel) word pastorale sorg herdefinieer: weg van die opvatting dat dit die uitsluitlike eiendom van die leraar of terapeutiese spesialis is, na informele intreevlak-onderlinge sorg waar die hele gemeente deur charismata en Trinitaries-relasionele verbondenheid (koinonia, cura vitae) verantwoordelikheid vir mekaar se holistiese welstand opneem.',
+              en: 'Recent South African practical-theological research (among others John Klaasen, Christopher Magezi, and Roeland, Breed & Denton) points to a lived historical problem of diminished pastoral care and a gap between academic reflection and everyday ministry practice at ground level. In the most recent theological development (drawing on Jan van Arkel, Daniël Louw and Malan Nel) pastoral care is being redefined: away from the idea that it is the exclusive property of the minister or therapeutic specialist, toward informal entry-level mutual care (onderlinge sorg), where the whole congregation through charismata and Trinitarian-relational belonging (koinonia, cura vitae) takes responsibility for each other’s holistic wellbeing.',
+            },
+          },
+        ],
+        closingLine: {
+          af: 'Hierdie navorsing en die Koinonia Praxis Observatory is ’n antwoord op daardie historiese verskraling - ’n poging om onderlinge sorg weer in die hande van die gemeente te plaas.',
+          en: 'This research and the Koinonia Praxis Observatory answer that historical diminishment - an attempt to place mutual care back in the hands of the congregation.',
+        },
+      },
       {
         heading: {
           af: 'Doel & Oogmerk: Teorie-na-Praktyk Brug',

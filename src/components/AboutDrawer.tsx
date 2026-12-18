@@ -69,19 +69,47 @@ export function AboutDrawer({ isOpen, language, onClose }: AboutDrawerProps) {
 
         <div className="flex-1 overflow-y-auto px-6 py-6">
           <div className="space-y-7">
-            {UI_COPY.about.sections.map((section, idx) => (
-              <section
-                key={section.heading.en}
-                className={idx > 0 ? 'border-t border-slate-100 pt-6' : ''}
-              >
-                <h3 className="text-base font-semibold text-slate-900">
-                  {t(section.heading, language)}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {t(section.body, language)}
-                </p>
-              </section>
-            ))}
+            {UI_COPY.about.sections.map((section, idx) => {
+              const eras = 'eras' in section ? section.eras : undefined;
+              const closingLine =
+                'closingLine' in section ? section.closingLine : undefined;
+              return (
+                <section
+                  key={section.heading.en}
+                  className={idx > 0 ? 'border-t border-slate-100 pt-6' : ''}
+                >
+                  <h3 className="text-base font-semibold text-slate-900">
+                    {t(section.heading, language)}
+                  </h3>
+                  {eras ? (
+                    <div className="mt-3 space-y-4">
+                      {eras.map((era) => (
+                        <div
+                          key={era.label.en}
+                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+                        >
+                          <p className="text-xs font-bold text-slate-900">
+                            {t(era.label, language)}
+                          </p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                            {t(era.text, language)}
+                          </p>
+                        </div>
+                      ))}
+                      {closingLine && (
+                        <p className="border-l-2 border-sky-700 pl-3.5 text-sm font-medium leading-relaxed text-slate-800">
+                          {t(closingLine, language)}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {t(section.body, language)}
+                    </p>
+                  )}
+                </section>
+              );
+            })}
 
             <section className="border-t border-slate-100 pt-6">
               <div className="flex items-center gap-2">
