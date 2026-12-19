@@ -2304,9 +2304,9 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
     id: 'rouende-voice-01',
     personaId: 'rouende',
     voiceGender: 'female',
-    localAudioUrl: '/assets/aistudio/08.Rouende_Lidmaat_Widow.mp3',
+    localAudioUrl: '/assets/aistudio/08_Rouende_Lidmaat_Widow_e6b54f47.mp3',
     localAudioByLang: {
-      af: '/assets/aistudio/08.Rouende_Lidmaat_Widow.mp3',
+      af: '/assets/aistudio/08_Rouende_Lidmaat_Widow_e6b54f47.mp3',
     },
     audioBadgeLabel: {
       af: 'Stem 08 · Rouende Lidmaat (Weduwee)',
@@ -2561,9 +2561,9 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
     id: 'rouende-voice-02',
     personaId: 'rouende',
     voiceGender: 'male',
-    localAudioUrl: '/assets/aistudio/09.Rouende_Lidmaat_Father.mp3',
+    localAudioUrl: '/assets/aistudio/09_Rouende_Lidmaat_Father_edf9f817.mp3',
     localAudioByLang: {
-      af: '/assets/aistudio/09.Rouende_Lidmaat_Father.mp3',
+      af: '/assets/aistudio/09_Rouende_Lidmaat_Father_edf9f817.mp3',
     },
     audioBadgeLabel: {
       af: 'Stem 09 · Rouende Lidmaat (Vader)',
