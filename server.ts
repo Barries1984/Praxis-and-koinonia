@@ -15,6 +15,7 @@ interface GenerateRequestBody {
     | 'predikant'
     | 'ouderling'
     | 'lidmaat'
+    | 'rouende'
     | 'familielid'
     | 'kerkverlater'
     | 'custom';

@@ -44,6 +44,12 @@ const ROLE_COLORS: Record<
     fg: '#134E4A',
     accent: '#0D9488',
   },
+  rouende: {
+    bg: '#ECFEFF',
+    ring: '#0E7490',
+    fg: '#164E63',
+    accent: '#0891B2',
+  },
   familielid: {
     bg: '#FFE4E6',
     ring: '#BE123C',
@@ -92,6 +98,7 @@ const DEFAULT_GENDER_BY_ROLE: Record<SpeakerAvatarRole, VoiceGender> = {
   predikant: 'male',
   ouderling: 'female',
   lidmaat: 'female',
+  rouende: 'female',
   familielid: 'female',
   kerkverlater: 'female',
   custom: 'female',
@@ -117,7 +124,7 @@ export function RoleplayAvatar({
         ? BookOpen
         : role === 'ouderling'
         ? Users
-        : role === 'lidmaat' || role === 'familielid'
+        : role === 'lidmaat' || role === 'rouende' || role === 'familielid'
         ? HeartHandshake
         : role === 'context' || role === 'kerkverlater'
         ? Compass
@@ -231,6 +238,30 @@ export function RoleplayAvatar({
           <circle cx="28.5" cy="25.5" r="1.3" fill={palette.fg} />
           <circle cx="35.5" cy="25.5" r="1.3" fill={palette.fg} />
           <path d="M29 30.5 Q32 31.5 35 30.5" fill="none" stroke={palette.fg} strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      )}
+
+      {role === 'rouende' && (
+        <>
+          {resolvedGender === 'male' ? (
+            <>
+              {/* Quiet dark collar shirt */}
+              <path d="M27 39 L32 45 L37 39 Z" fill="#E2E8F0" />
+              {/* Short hair */}
+              <path d="M22 22 C23 14.5, 41 14.5, 42 22 C37 18.5, 26 18.5, 22 22 Z" fill={palette.fg} />
+            </>
+          ) : (
+            <>
+              {/* Soft muted shawl/scarf */}
+              <path d="M23.5 39 Q32 45 40.5 39 L37.5 47 L26.5 47 Z" fill={palette.accent} opacity="0.85" />
+              {/* Soft swept hair */}
+              <path d="M21 26.5 C20.5 13.5, 43.5 13.5, 43 26.5 C40 18.5, 24 18.5, 21 26.5 Z" fill={palette.fg} />
+            </>
+          )}
+          <circle cx="28.5" cy="25.5" r="1.3" fill={palette.fg} />
+          <circle cx="35.5" cy="25.5" r="1.3" fill={palette.fg} />
+          {/* Gentle, sorrowful line */}
+          <path d="M29 31.2 Q32 29.8 35 31.2" fill="none" stroke={palette.fg} strokeWidth="1.4" strokeLinecap="round" />
         </>
       )}
 

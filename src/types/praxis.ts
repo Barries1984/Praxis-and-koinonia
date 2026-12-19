@@ -10,6 +10,7 @@ export type PersonaId =
   | 'predikant'
   | 'ouderling'
   | 'lidmaat'
+  | 'rouende'
   | 'familielid'
   | 'kerkverlater'
   | 'custom';
@@ -104,6 +105,18 @@ export interface SupervisorCritiqueData {
   diyWorkshopTakeaway: string;
 }
 
+export interface SupervisorCritiqueBilingualBlock {
+  sourceBadge: BilingualText;
+  osmerDescriptive: BilingualText;
+  osmerInterpretive: BilingualText;
+  osmerNormative: BilingualText;
+  osmerPragmatic: BilingualText;
+  holismSummary: BilingualText;
+  safeguardAssessment: BilingualText;
+  referralBoundaryNote: BilingualText;
+  diyWorkshopTakeaway: BilingualText;
+}
+
 export interface RoleplayScenarioPoolEntry {
   id: string;
   personaId: Exclude<PersonaId, 'custom'>;
@@ -124,28 +137,10 @@ export interface RoleplayScenarioPoolEntry {
   personaSourceBadge: BilingualText;
   responseOptions: ParticipantResponseOption[];
   supervisorByStance: {
-    mutual_care: {
-      sourceBadge: BilingualText;
-      osmerDescriptive: BilingualText;
-      osmerInterpretive: BilingualText;
-      osmerNormative: BilingualText;
-      osmerPragmatic: BilingualText;
-      holismSummary: BilingualText;
-      safeguardAssessment: BilingualText;
-      referralBoundaryNote: BilingualText;
-      diyWorkshopTakeaway: BilingualText;
-    };
-    flawed_or_custom: {
-      sourceBadge: BilingualText;
-      osmerDescriptive: BilingualText;
-      osmerInterpretive: BilingualText;
-      osmerNormative: BilingualText;
-      osmerPragmatic: BilingualText;
-      holismSummary: BilingualText;
-      safeguardAssessment: BilingualText;
-      referralBoundaryNote: BilingualText;
-      diyWorkshopTakeaway: BilingualText;
-    };
+    mutual_care: SupervisorCritiqueBilingualBlock;
+    spiritual_bypassing?: SupervisorCritiqueBilingualBlock;
+    coercive_shortcut?: SupervisorCritiqueBilingualBlock;
+    flawed_or_custom: SupervisorCritiqueBilingualBlock;
   };
 }
 

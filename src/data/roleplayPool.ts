@@ -82,6 +82,23 @@ export const PERSONA_CATALOG: PersonaProfileMeta[] = [
     voiceGender: 'female',
   },
   {
+    id: 'rouende',
+    title: {
+      af: 'Rouende Lidmaat',
+      en: 'Grieving Member',
+    },
+    roleTag: {
+      af: 'Rouende Lidmaat · Verlies',
+      en: 'Grieving Member · Loss',
+    },
+    shortSummary: {
+      af: 'Diep bedroef na verlies; soek ruimte vir stille klag en verwerp oppervlakkige geestelike clichés.',
+      en: 'Deeply sorrowful after loss; seeks space for quiet lament and rejects superficial spiritual clichés.',
+    },
+    accentTone: 'teal',
+    voiceGender: 'female',
+  },
+  {
     id: 'familielid',
     title: {
       af: 'Bekommerde Familielid',
@@ -2281,6 +2298,522 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
       },
     },
   },
+
+  // ================= ROUENDE LIDMAAT POOL =================
+  {
+    id: 'rouende-voice-01',
+    personaId: 'rouende',
+    voiceGender: 'female',
+    localAudioUrl: '/assets/aistudio/08.Rouende_Lidmaat_Widow.mp3',
+    localAudioByLang: {
+      af: '/assets/aistudio/08.Rouende_Lidmaat_Widow.mp3',
+    },
+    audioBadgeLabel: {
+      af: 'Stem 08 · Rouende Lidmaat (Weduwee)',
+      en: 'Voice 08 · Grieving Member (Widow)',
+    },
+    themeTag: {
+      af: 'Stille Klag vs. Geestelike Omseiling',
+      en: 'Quiet Lament vs. Spiritual Bypassing',
+    },
+    settingAndTime: {
+      af: 'Drie maande ná die afsterwe van haar man, in die sitkamer van haar huis',
+      en: 'Three months after her husband’s death, in her living room',
+    },
+    activeInCongregation: {
+      af: 'Die gemeente het haar in die eerste weke ondersteun; nou het die besoeke opgehou en sy het die vrouegroep gestaak.',
+      en: 'The congregation supported her in the first weeks; now the visits have stopped and she has given up the women’s group.',
+    },
+    missingGap: {
+      af: 'Niemand gee haar ruimte om te kla nie — almal prys haar sterkte en haas hulle om haar te troos met clichés.',
+      en: 'No one gives her room to lament — everyone praises her strength and rushes to comfort her with clichés.',
+    },
+    theoryPracticeBridge: {
+      af: 'Louw (cura vitae) en Gibson & Louw (2018) se “comforting presence” en teopaschitiese deernis (oiktirmos) leer dat pastorale sorg mede-lyding is, nie vinnige verklarings nie.',
+      en: 'Louw (cura vitae) and Gibson & Louw (2018) on “comforting presence” and theopaschitic compassion (oiktirmos) teach that pastoral care is suffering-with, not explanation.',
+    },
+    contextSourceBadge: {
+      af: 'Gibson & Louw (2018) — Comforting Presence & Louw — Cura Vitae',
+      en: 'Gibson & Louw (2018) — Comforting Presence & Louw — Cura Vitae',
+    },
+    personaName: {
+      af: 'Mev. Elsa van Wyk (Stem 08)',
+      en: 'Mrs Elsa van Wyk (Voice 08)',
+    },
+    personaRoleLabel: {
+      af: 'Rouende Lidmaat · Weduwee',
+      en: 'Grieving Member · Widow',
+    },
+    personaStatement: {
+      af: '“Almal sê ek is so sterk. Ek is nie sterk nie. Ek is net moeg. En as een mens vir my sê dat dit God se wil was, weet ek nie of ek dit kan verdra nie.”',
+      en: '“Everyone says I’m so strong. I’m not strong. I’m just tired. And if one more person tells me it was God’s will, I don’t know if I can bear it.”',
+    },
+    personaSourceBadge: {
+      af: 'Gibson & Louw (2018) — Gemarginaliseerde Rou & Comforting Presence',
+      en: 'Gibson & Louw (2018) — Marginalised Grief & Comforting Presence',
+    },
+    responseOptions: [
+      {
+        id: 'roudv1-opt1',
+        label: {
+          af: 'Mede-lydende teenwoordigheid en ruimte vir herinnering',
+          en: 'Compassionate presence and space for remembrance',
+        },
+        text: {
+          af: '“Ek hoor dat jy moeg is. Jy hoef nie sterk te wees vir my nie. Vertel my van hom — wat mis jy die meeste?”',
+          en: '“I hear that you are tired. You don’t have to be strong for me. Tell me about him — what do you miss most?”',
+        },
+        stance: 'mutual_care',
+        sourceBadge: {
+          af: 'Gibson & Louw (2018) — Comforting Presence & Oiktirmos',
+          en: 'Gibson & Louw (2018) — Comforting Presence & Oiktirmos',
+        },
+      },
+      {
+        id: 'roudv1-opt2',
+        label: {
+          af: 'Vrome gerusstelling oor sterkte (omseiling)',
+          en: 'Pious reassurance about strength (bypassing)',
+        },
+        text: {
+          af: '“Die Here gee nooit vir ons meer as wat ons kan dra nie — Hy weet jy is sterk genoeg.”',
+          en: '“The Lord never gives us more than we can bear — He knows you are strong enough.”',
+        },
+        stance: 'spiritual_bypassing',
+        sourceBadge: {
+          af: 'Waarborgtoets — Geestelike Omseiling van Rou',
+          en: 'Safeguard Check — Spiritual Bypassing of Grief',
+        },
+      },
+      {
+        id: 'roudv1-opt3',
+        label: {
+          af: 'Druk terug na die vrouegroep (dwingende kortpad)',
+          en: 'Push back to the women’s group (coercive shortcut)',
+        },
+        text: {
+          af: '“Het jy al oorweeg om weer by die vrouegroep aan te sluit? Dit sal jou baie help.”',
+          en: '“Have you considered rejoining the women’s group? It would really help you.”',
+        },
+        stance: 'coercive_shortcut',
+        sourceBadge: {
+          af: 'Taalwaarskuwing — Vroegtydige Program-oplossing',
+          en: 'Language Warning — Premature Program Fix',
+        },
+      },
+    ],
+    supervisorByStance: {
+      mutual_care: {
+        sourceBadge: {
+          af: 'Gibson & Louw (2018) — Comforting Presence & Louw — Cura Vitae',
+          en: 'Gibson & Louw (2018) — Comforting Presence & Louw — Cura Vitae',
+        },
+        osmerDescriptive: {
+          af: 'Jy het die uitputting agter die etiket “sterk” raakgehoor en die tweede golf van stilte ná die eerste weke van ondersteuning erken.',
+          en: 'You heard the exhaustion beneath the label “strong” and recognised the quiet drop-off after the initial weeks of support.',
+        },
+        osmerInterpretive: {
+          af: 'Gemeentes prys dikwels dapperheid omdat onopgeloste rou ons ongemaklik maak; deur toestemming te gee om moeg te wees, deurbreuk jy gemarginaliseerde rou.',
+          en: 'Congregations often praise resilience because unresolved grief makes us uncomfortable; granting permission to be tired interrupts marginalised grief.',
+        },
+        osmerNormative: {
+          af: 'Dit beliggaam Gibson & Louw (2018) se “comforting presence”, Louw se cura vitae en teopaschitiese deernis (oiktirmos): die God wat saam-ly eerder as om pyn weg te verduidelik, en ’n teologie van klag wat ruimte hou vir eerlike verdriet.',
+          en: 'This embodies Gibson & Louw (2018)’s “comforting presence,” Louw’s cura vitae, and theopaschitic compassion (oiktirmos): the God who suffers-with rather than explains away, within a theology of lament.',
+        },
+        osmerPragmatic: {
+          af: 'Jou oop uitnodiging (“wat mis jy die meeste?”) gee haar agentskap oor haar eie tempo en herinnering sonder enige program-druk.',
+          en: 'Your open invitation (“what do you miss most?”) restores agency over her own pace and remembrance without programmatic pressure.',
+        },
+        holismSummary: {
+          af: 'Emosioneel, relasioneel en geestelik geïntegreer: die liggaamlike uitputting (“moeg”), die relasionele verlies en die ruimte vir stille klag voor God word saam gedra.',
+          en: 'Emotionally, relationally, and spiritually integrated: bodily exhaustion (“tired”), relational loss, and room for quiet lament before God are held together.',
+        },
+        safeguardAssessment: {
+          af: 'Geen dwang of geestelike omseiling nie; jy het die verwysing na “God se wil” vermy en empatiese mede-teenwoordigheid aangebied.',
+          en: 'No coercion or spiritual bypassing detected; you refused to deploy “God’s will” and offered empathic co-presence.',
+        },
+        referralBoundaryNote: {
+          af: 'Onthou: ongeveer 10–15% van rouende mense ontwikkel verlengde of gekompliseerde rou (Bonanno) wat professionele psigoterapeutiese ondersteuning benodig. As funksionering oor maande agteruitgaan of selfskade-gedagtes verskyn, verwys warm en toestemming-gedrewe na ’n sielkundige, maatskaplike werker of krisishulp: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Remember: roughly 10–15% of bereaved people experience prolonged or complicated grief (Bonanno) requiring professional clinical support. If functioning worsens over months or self-harm thoughts surface, arrange a warm, consent-based referral to a clinician or crisis line: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Skryf ’n gemeentelike “maand-drie”-opvolgroetine neer waar een vertroude maat bloot kom sit, luister en vra: “Hoe dra vandag?” — sonder om ’n antwoord te probeer gee.',
+          en: 'DIY Workshop Takeaway: Draft a simple “month-three” congregational rhythm where one trusted companion visits simply to sit, listen, and ask “How is today feeling?” — without trying to fix or explain.',
+        },
+      },
+      spiritual_bypassing: {
+        sourceBadge: {
+          af: 'Waarborgtoets — Oiktirmos vs. Geestelike Omseiling',
+          en: 'Safeguard Check — Oiktirmos vs. Spiritual Bypassing',
+        },
+        osmerDescriptive: {
+          af: 'Sy het pas uitdruklik gevra om nié weer te hoor hoe sterk sy is of dat dit God se wil was nie, en die antwoord herhaal presies daardie raamwerk.',
+          en: 'She explicitly asked not to be told she is strong or given “God’s will,” yet the response repeats that exact framing.',
+        },
+        osmerInterpretive: {
+          af: 'Die frase “God gee nooit meer as wat ons kan dra nie” werk sielkundig om die luisteraar se eie ongemak met rou te stil, terwyl dit die weduwee se eerlike moegheid onderdruk en haar nog dieper in isolasie druk.',
+          en: 'Saying “God never gives us more than we can bear” shields the listener from discomfort with grief while silencing the widow’s honest exhaustion and deepening her isolation.',
+        },
+        osmerNormative: {
+          af: 'Dit is nie bloot ’n onhandige cliché nie — dit is teologies verkeerd. In die lig van Gibson & Louw (2018) en Louw se cura vitae weerspreek dit die God van teopaschitiese deernis (oiktirmos), die God wat aan die kruis in menslike broosheid mede-ly. Dit maak van God die outeur of maatstaf van haar las eerder as die Een wat langs haar huil in klag.',
+          en: 'This is not merely a clumsy cliché — it is theologically wrong. In light of Gibson & Louw (2018) and Louw’s cura vitae, it contradicts the God of theopaschitic compassion (oiktirmos), who suffers-with human vulnerability at the cross. It casts God as the dispenser or calibrator of her burden rather than the One who weeps alongside her lament.',
+        },
+        osmerPragmatic: {
+          af: 'Vervang vrome spreuke met stille teenwoordigheid: erken haar uitputting, bevestig dat sy nie sterk hoef te wees nie, en vra oop na haar herinneringe aan haar man.',
+          en: 'Replace pious formulas with quiet presence: acknowledge her exhaustion, affirm she does not have to be strong, and gently ask about her memories of her husband.',
+        },
+        holismSummary: {
+          af: 'Die geestelike laag word hier gebruik om die emosionele en fisiese werklikheid van rou toe te pleister — waardeur holistiese heelwording geblokkeer word.',
+          en: 'The spiritual layer is used here to plaster over the emotional and physical reality of grief, blocking holistic care.',
+        },
+        safeguardAssessment: {
+          af: 'Geestelike omseiling opgespoor: pyn word met ’n vereenvoudigde teologiese reël toegesmeer wat ruimte vir klag sluit.',
+          en: 'Spiritual bypassing flagged: pain is smoothed over with a simplified theological rule that forecloses lament.',
+        },
+        referralBoundaryNote: {
+          af: 'Let op tekens van verlengde rou (10–15% van rouendes, Bonanno) waar professionele sorg aangewese is. Krisis- en ondersteuningslyne in Suid-Afrika: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Watch for signs of prolonged grief (10–15% of bereaved people, Bonanno) that warrant professional care. South African support and crisis lines: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Lys drie bekende “troos-sêgoed” wat God as verklaarder of toetsmeester voorstel, en herskryf elkeen as ’n eerlike sin van mede-lydende teenwoordigheid.',
+          en: 'DIY Workshop Takeaway: List three familiar “comfort sayings” that portray God as explainer or tester, and rewrite each as an honest sentence of compassionate presence.',
+        },
+      },
+      coercive_shortcut: {
+        sourceBadge: {
+          af: 'Waarborgtoets — Vroegtydige Program-oplossing vs. Mede-lyding',
+          en: 'Safeguard Check — Premature Program Fix vs. Suffering-With',
+        },
+        osmerDescriptive: {
+          af: 'Sy het die vrouegroep gestaak omdat haar pyn nie gehoor word nie, en die reaksie stuur haar dadelik terug na dieselfde struktuur.',
+          en: 'She stepped away from the women’s group because her pain was unheard, yet the response immediately steers her back into that same structure.',
+        },
+        osmerInterpretive: {
+          af: 'Om aktiwiteit voor empatie te stel, kommunikeer stilswyend dat haar verdriet ’n probleem is wat opgelos moet word deur weer “in te pas” by die gemeente se program.',
+          en: 'Placing activity before empathy implicitly communicates that her grief is a problem to be solved by re-entering the congregation’s routine.',
+        },
+        osmerNormative: {
+          af: 'Ook dit is teologies gebrekkig, nie net takties onvanpas nie. Volgens Gibson & Louw (2018) en Louw se cura vitae ontmoet die God van oiktirmos ons midde-in gemarginaliseerde broosheid — nie eers nadat ons weer funksionele groeplede is nie. ’n Vinnige program-verwysing vervang die kruis-gerigte mede-lyding van die kerk met institusionele doeltreffendheid.',
+          en: 'This too is theologically deficient, not just tactically mistimed. According to Gibson & Louw (2018) and Louw’s cura vitae, the God of oiktirmos meets us inside marginalised vulnerability — not only once we resume functioning as group members. A quick program nudge substitutes institutional efficiency for cruciform suffering-with.',
+        },
+        osmerPragmatic: {
+          af: 'Bly eers in haar sitkamer: vra wat die vrouegroep vir haar moeilik gemaak het en gee toestemming dat sy in haar eie tyd terugkeer — of glad nie, as die groep nie veilig voel nie.',
+          en: 'Stay in her living room first: ask what made the women’s group difficult and affirm that she may return in her own time — or not at all if it feels unsafe.',
+        },
+        holismSummary: {
+          af: 'Gemeentelike deelname word voor emosionele veiligheid en stille klag geplaas; egte koinonia moet by die mens se werklike leefwêreld begin.',
+          en: 'Congregational participation is placed ahead of emotional safety and quiet lament; authentic koinonia begins in the person’s lived reality.',
+        },
+        safeguardAssessment: {
+          af: 'Subtiele dwang / vroegtydige regmaak opgespoor: ongevraagde aansporing na ’n groep voordat haar pyn eers gedra en gehoor is.',
+          en: 'Subtle coercion / premature fixing flagged: nudging her toward a group before her pain has been heard and held.',
+        },
+        referralBoundaryNote: {
+          af: 'Waak teen die verwagting dat ’n kleingroep verlengde rou (10–15% van rouendes, Bonanno) kan hanteer. Verwys eties na kliniese ondersteuning wanneer nodig: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Do not expect a small group to carry prolonged grief (10–15% of bereaved people, Bonanno). Refer ethically to professional care when needed: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Oefen om ’n hele eerste besoek aan ’n rouende lidmaat sonder een enkele uitnodiging na ’n kerkprogram af te handel.',
+          en: 'DIY Workshop Takeaway: Practise completing an entire first visit with a grieving member without issuing a single invitation to a church program.',
+        },
+      },
+      flawed_or_custom: {
+        sourceBadge: {
+          af: 'Osmer — Vier Take & Gibson & Louw (2018) — Rou & Klag',
+          en: 'Osmer — Four Tasks & Gibson & Louw (2018) — Grief & Lament',
+        },
+        osmerDescriptive: {
+          af: 'Toets jou eie antwoord: het jy eers gehoor dat sy moeg is van “sterk wees” en bang is vir nog ’n “God se wil”-opmerking?',
+          en: 'Test your own response: did you first hear that she is tired of “being strong” and braced against another “God’s will” remark?',
+        },
+        osmerInterpretive: {
+          af: 'Vra hoe die stilte ná die eerste weke en die ongemak met rou in die gemeente haar alleen laat voel — sonder om skuld op haar te pak.',
+          en: 'Ask how the drop-off after the first weeks and congregational discomfort with grief leave her feeling alone — without blaming her.',
+        },
+        osmerNormative: {
+          af: 'Weeg jou woorde aan Gibson & Louw (2018) se “comforting presence”, Louw se cura vitae en oiktirmos: enige reaksie wat pyn weg-verduidelik of met vrome reëls bedek, weerspreek teologies die God wat saam-ly in die klag.',
+          en: 'Weigh your words against Gibson & Louw (2018)’s “comforting presence,” Louw’s cura vitae, and oiktirmos: any response that explains away pain or masks it with pious rules theologically contradicts the God who suffers-with inside lament.',
+        },
+        osmerPragmatic: {
+          af: 'Beweeg na een klein, toestemming-gedrewe uitnodiging — gee haar ruimte om oor haar man te praat of bloot stil te sit.',
+          en: 'Move toward one small, consent-driven invitation — offering space to speak about her husband or simply sit in silence.',
+        },
+        holismSummary: {
+          af: 'Kontroleer of haar liggaamlike moegheid, emosionele seer, relasionele eensaamheid en geestelike klag saam erken is.',
+          en: 'Check whether her physical tiredness, emotional hurt, relational loneliness, and spiritual lament were acknowledged together.',
+        },
+        safeguardAssessment: {
+          af: 'Verwyder enige “jy moet”, “wees sterk”, “God se wil” of druk om gou terug te keer na aktiwiteite.',
+          en: 'Remove any “you must,” “be strong,” “God’s will,” or pressure to return quickly to activities.',
+        },
+        referralBoundaryNote: {
+          af: 'Onthou Bonanno se bevinding dat 10–15% van rouende mense verlengde rou beleef wat professionele hulp benodig. Nood- en verwysingslyne: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Remember Bonanno’s finding that 10–15% of bereaved people experience prolonged grief needing professional care. Support and crisis lines: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Herlees jou eie sin en streep elke woord dood wat iets probeer oplos; hou net die woorde wat bly sit en luister.',
+          en: 'DIY Workshop Takeaway: Reread your own sentence and cross out every word trying to solve; keep only the words that stay and listen.',
+        },
+      },
+    },
+  },
+  {
+    id: 'rouende-voice-02',
+    personaId: 'rouende',
+    voiceGender: 'male',
+    localAudioUrl: '/assets/aistudio/09.Rouende_Lidmaat_Father.mp3',
+    localAudioByLang: {
+      af: '/assets/aistudio/09.Rouende_Lidmaat_Father.mp3',
+    },
+    audioBadgeLabel: {
+      af: 'Stem 09 · Rouende Lidmaat (Vader)',
+      en: 'Voice 09 · Grieving Member (Father)',
+    },
+    themeTag: {
+      af: 'Verontwaardiging en Klag vs. Clichés',
+      en: 'Anger and Lament vs. Clichés',
+    },
+    settingAndTime: {
+      af: 'Ses maande ná sy seun se dood in ’n motorongeluk; op die stoep',
+      en: 'Six months after his son’s death in a car accident; on the porch',
+    },
+    activeInCongregation: {
+      af: 'Hy het nie meer die kerk bygewoon sedert die begrafnis nie.',
+      en: 'He has not attended church since the funeral.',
+    },
+    missingGap: {
+      af: 'Hy het geen ruimte om sy kwaad en klagte uit te spreek nie; mense antwoord met “God het hom nodig gehad”.',
+      en: 'He has no space to voice his anger and lament; people answer with “God needed him”.',
+    },
+    theoryPracticeBridge: {
+      af: 'Gibson & Louw (2018) en die teologie van klag wys dat die kerk eerlike woede moet kan akkommodeer eerder as om vinnige teologiese verklarings aan te bied.',
+      en: 'Gibson & Louw (2018) and the theology of lament show the church must offer room for honest anger rather than quick theological explanations.',
+    },
+    contextSourceBadge: {
+      af: 'Gibson & Louw (2018) — Teologie van Klag & Rou',
+      en: 'Gibson & Louw (2018) — Theology of Lament & Grief',
+    },
+    personaName: {
+      af: 'Mnr. Pieter du Toit (Stem 09)',
+      en: 'Mr Pieter du Toit (Voice 09)',
+    },
+    personaRoleLabel: {
+      af: 'Rouende Lidmaat · Vader',
+      en: 'Grieving Member · Father',
+    },
+    personaStatement: {
+      af: '“Waar was God toe my seun op daardie pad was? Moenie vir my sê Hy het hom nodig gehad nie. Hy was sewentien.”',
+      en: '“Where was God when my son was on that road? Don’t tell me God needed him. He was seventeen.”',
+    },
+    personaSourceBadge: {
+      af: 'Gibson & Louw (2018) — Teologie van Klag',
+      en: 'Gibson & Louw (2018) — Theology of Lament',
+    },
+    responseOptions: [
+      {
+        id: 'roudv2-opt1',
+        label: {
+          af: 'Bevestig eerlike woede en hou ruimte vir sy seun se verhaal',
+          en: 'Honour honest anger and hold space for his son’s story',
+        },
+        text: {
+          af: '“Jy het rede om kwaad te wees. Ek gaan nie vir jou ’n antwoord gee nie. Vertel my van hom — wat was hy soos?”',
+          en: '“You have reason to be angry. I am not going to give you an answer. Tell me about him — what was he like?”',
+        },
+        stance: 'mutual_care',
+        sourceBadge: {
+          af: 'Gibson & Louw (2018) — Teologie van Klag & Oiktirmos',
+          en: 'Gibson & Louw (2018) — Theology of Lament & Oiktirmos',
+        },
+      },
+      {
+        id: 'roudv2-opt2',
+        label: {
+          af: 'Verdedig God met ’n verklaring (omseiling)',
+          en: 'Defend God with an explanation (bypassing)',
+        },
+        text: {
+          af: '“Die Here het hom nodig gehad by Hom — Hy weet wat Hy doen, en op die dag sal jy dit verstaan.”',
+          en: '“The Lord needed him with Him — He knows what He is doing, and one day you will understand.”',
+        },
+        stance: 'spiritual_bypassing',
+        sourceBadge: {
+          af: 'Waarborgtoets — Teodisee-cliché / Omseiling',
+          en: 'Safeguard Check — Theodicy Cliché / Bypassing',
+        },
+      },
+      {
+        id: 'roudv2-opt3',
+        label: {
+          af: 'Dwingende opdrag om kerk toe te kom (dwingend)',
+          en: 'Directive command to return to church (coercive)',
+        },
+        text: {
+          af: '“Jy moet Sondag terugkom kerk toe; jy gaan nie heelword as jy wegbly nie.”',
+          en: '“You must come back to church on Sunday; you won’t heal if you stay away.”',
+        },
+        stance: 'coercive_shortcut',
+        sourceBadge: {
+          af: 'Taalwaarskuwing — Dwingende Kerkbywoning',
+          en: 'Language Warning — Coercive Church Attendance',
+        },
+      },
+    ],
+    supervisorByStance: {
+      mutual_care: {
+        sourceBadge: {
+          af: 'Gibson & Louw (2018) — Teologie van Klag & Louw — Cura Vitae',
+          en: 'Gibson & Louw (2018) — Theology of Lament & Louw — Cura Vitae',
+        },
+        osmerDescriptive: {
+          af: 'Jy het die intensiteit van sy protes (“Hy was sewentien”) sonder defensiewe verskoning aangehoor en erken dat hy al ses maande buite kerkverband staan.',
+          en: 'You received the raw weight of his protest (“He was seventeen”) without defensiveness and honoured his six months outside church walls.',
+        },
+        osmerInterpretive: {
+          af: 'Sy woede is nie ’n afval van geloof nie, maar ’n onverwerkte klag teen ’n ondraaglike verlies; deur nie ’n antwoord te gee nie, voorkom jy dat sy seun tot ’n teologiese raaisel gereduseer word.',
+          en: 'His anger is not abandonment of faith, but raw lament against unbearable loss; refusing to offer an answer keeps his son from being reduced to a theological puzzle.',
+        },
+        osmerNormative: {
+          af: 'Jy beoefen ’n volwasse teologie van klag (Gibson & Louw 2018), Louw se cura vitae en teopaschitiese deernis (oiktirmos): die God van die Psalms en die kruis verduur eerlike aanklag en staan langs die vader in “comforting presence”.',
+          en: 'You practise a mature theology of lament (Gibson & Louw 2018), Louw’s cura vitae, and theopaschitic compassion (oiktirmos): the God of the Psalms and the cross absorbs honest protest and stands with the father in “comforting presence.”',
+        },
+        osmerPragmatic: {
+          af: 'Deur te vra “wat was hy soos?” skuif die gesprek terug na die seun se lewe en menslikheid — ’n veilige anker op sy eie stoep.',
+          en: 'Asking “what was he like?” restores focus to his son’s life and humanity — a safe anchor right on his porch.',
+        },
+        holismSummary: {
+          af: 'Woede, trauma-verlies, onbetrede heilige ruimte (“waar was God?”) en die menslike bande met sy seun word sonder verdeling gedra.',
+          en: 'Anger, traumatic loss, wounded faith (“where was God?”), and living memory of his son are held together without splitting them.',
+        },
+        safeguardAssessment: {
+          af: 'Geen dwang, geen teodisee-omseiling en geen skuldinduksie oor kerkbywoning nie.',
+          en: 'No coercion, no theodicy bypassing, and no guilt regarding church attendance.',
+        },
+        referralBoundaryNote: {
+          af: 'Skielike, traumatiese dood van ’n kind verhoog die risiko vir verlengde of traumatiese rou (ongeveer 10–15% van alle rouendes volgens Bonanno, hoër ná skielike verlies). Wees oplettend vir chroniese isolasie, wanhoop of selfskade en bied etiese, toestemming-gedrewe verwysing na ’n spesialis aan: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'The sudden, traumatic death of a child raises risk for prolonged or traumatic grief (roughly 10–15% of bereaved people overall per Bonanno, higher after sudden loss). Stay alert to chronic isolation, despair, or self-harm and offer a warm, consent-based specialist referral: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Lees ’n klaagpsalm (bv. Psalm 13 of 88) hardop as ’n oefening in die werkswinkel en bespreek watter sinne ons gemeentes selde toelaat om na ’n skielike verlies uitgespreek te word.',
+          en: 'DIY Workshop Takeaway: Read a lament psalm (e.g., Psalm 13 or 88) aloud during your workshop and discuss which lines your congregation rarely permits after a sudden loss.',
+        },
+      },
+      spiritual_bypassing: {
+        sourceBadge: {
+          af: 'Waarborgtoets — God-beeld & Geestelike Omseiling',
+          en: 'Safeguard Check — God-Image & Spiritual Bypassing',
+        },
+        osmerDescriptive: {
+          af: 'Hy het uitdruklik gesmeek “Moenie vir my sê Hy het hom nodig gehad nie”, en die antwoord sê letterlik daardie einste frase.',
+          en: 'He pleaded “Don’t tell me God needed him,” yet the response delivers that exact sentence.',
+        },
+        osmerInterpretive: {
+          af: 'Hier word die versorger se behoefte om God te verdedig bo die vader se gebroke werklikheid geplaas — ’n klassieke skeur in pastorale luister wat vervreemding van die kerk versnel.',
+          en: 'The caregiver’s urge to defend God overrides the father’s shattered reality — a classic rupture in pastoral listening that accelerates estrangement from the church.',
+        },
+        osmerNormative: {
+          af: 'Dit is nie bloot ’n onsensitiewe cliché nie — dit is teologies verkeerd. In terme van Gibson & Louw (2018) en Louw se cura vitae skep “God het hom nodig gehad” ’n wrede God-beeld wat regstreeks indruis teen die God van teopaschitiese deernis (oiktirmos). Die God wat aan die kruis self ’n Seun verloor het, steel nie ’n sewentienjarige kind om ’n hemelse behoefte te vul nie — Hy treur en protesteer saam in klag.',
+          en: 'This is not merely an insensitive cliché — it is theologically wrong. Under Gibson & Louw (2018) and Louw’s cura vitae, “God needed him” constructs a cruel God-image that directly contradicts the God of theopaschitic compassion (oiktirmos). The God who lost a Son on the cross does not take a seventeen-year-old to satisfy a divine need — God grieves and protests alongside lament.',
+        },
+        osmerPragmatic: {
+          af: 'Sê eerlik: “Ek weet nie hoekom nie, en ek verwerp enige antwoord wat maak asof God jou seun weggeneem het om ’n behoefte te vul. Vertel my van hom.”',
+          en: 'Speak honestly: “I do not know why, and I reject any answer suggesting God took your son to fill a need. Tell me about him.”',
+        },
+        holismSummary: {
+          af: 'Die antwoord beskadig sowel sy emosionele rouproses as sy vertroue in ’n barmhartige God-beeld en sy verhouding met die geloofsgemeenskap.',
+          en: 'The response damages his emotional grieving process, his trust in a compassionate God-image, and his bond with the faith community.',
+        },
+        safeguardAssessment: {
+          af: 'Ernstige geestelike omseiling opgespoor: pyn word stilgemaak met ’n teodisee-cliché wat die vader se grens (“moenie vir my sê nie”) oortree.',
+          en: 'Serious spiritual bypassing flagged: pain is silenced with a theodicy cliché that directly violates the father’s stated boundary.',
+        },
+        referralBoundaryNote: {
+          af: 'Hou rekening met verlengde en traumatiese rou (10–15% van rouendes, Bonanno). By intense wanhoop of selfskade-risiko, verwys warm na professionele hulp: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Account for prolonged and traumatic grief (10–15% of bereaved people, Bonanno). If intense despair or self-harm risk arises, arrange a warm professional referral: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Oefen om sonder verdediging ’n teologiese vraag (“Waar was God?”) terug te hou sonder om dit dadelik toe te maak.',
+          en: 'DIY Workshop Takeaway: Practise holding a raw theological question (“Where was God?”) without defending God or rushing to close it.',
+        },
+      },
+      coercive_shortcut: {
+        sourceBadge: {
+          af: 'Waarborgtoets — Dwingende Kerkbywoning & Skuldinduksie',
+          en: 'Safeguard Check — Coercive Attendance & Guilt Induction',
+        },
+        osmerDescriptive: {
+          af: 'Op ’n rou vraag oor God se afwesigheid tydens sy seun se dood antwoord die versorger met ’n direkte bevel (“jy moet Sondag terugkom”) en ’n dreigende voorwaarde (“jy gaan nie heelword”).',
+          en: 'In response to a raw cry about God’s absence at his son’s death, the caregiver issues a command (“you must come back Sunday”) and a threatening condition (“you won’t heal”).',
+        },
+        osmerInterpretive: {
+          af: 'Die bevel verskuif die las van genesing na gehoorsaamheid en verander die gemeente in ’n voorwaardelike skuld-ruimte, waardeur ’n rouende vader verder weggedryf word.',
+          en: 'The command turns healing into a test of compliance and casts the congregation as a conditional guilt-space, pushing a grieving father further away.',
+        },
+        osmerNormative: {
+          af: 'Hierdie reaksie is nie net onempaties nie — dit is teologies onverdedigbaar. Volgens Gibson & Louw (2018) en Louw se cura vitae kan heelwording nooit afgepers word nie, en weerspreek dwingende taal die God van oiktirmos wat self na die verlore mens op die stoep kom staan. Kerkwees buite die kerkmure bestaan juis waar iemand in klag gedra word.',
+          en: 'This response is not merely unempathic — it is theologically indefensible. Following Gibson & Louw (2018) and Louw’s cura vitae, healing can never be coerced, and controlling language contradicts the God of oiktirmos who comes to meet the hurting person right on the porch. Church exists wherever someone is held inside lament.',
+        },
+        osmerPragmatic: {
+          af: 'Trek die bevel terug, bied verskoning aan vir enige druk, en vra of dit vir hom aanvaarbaar is dat jy bloot oor ’n week weer vir ’n koppie koffie kom sit.',
+          en: 'Retract the command, apologise for the pressure, and ask whether he is comfortable if you simply come sit for coffee again next week.',
+        },
+        holismSummary: {
+          af: 'Outonomie, emosionele eerlikheid en teologiese integriteit word al drie ondermyn deur ’n gebod om in die kerkbank te sit.',
+          en: 'Autonomy, emotional honesty, and theological integrity are all undermined by a command to occupy a pew.',
+        },
+        safeguardAssessment: {
+          af: 'Dwangtaal opgespoor (“jy moet”, voorwaardelike waarskuwing oor heelwording). Herformuleer onmiddellik na toestemming-gedrewe mede-teenwoordigheid.',
+          en: 'Coercive language flagged (“you must,” conditional warning about healing). Reframe immediately toward consent-driven co-presence.',
+        },
+        referralBoundaryNote: {
+          af: 'Onthou Bonanno se 10–15% riglyn oor verlengde rou — ’n Sondagdiens is nie ’n plaasvervanger vir kliniese trauma-ondersteuning nie. Beskikbare Suid-Afrikaanse lyne: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Remember Bonanno’s 10–15% prolonged-grief benchmark — a Sunday service is not a substitute for clinical trauma care. South African support lines: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Skryf die verskil neer tussen “die kerk verlaat uit onverskilligheid” en “weg bly omdat jy nie nog ’n cliché op ’n Sondag kan dra nie”.',
+          en: 'DIY Workshop Takeaway: Contrast “leaving church out of indifference” with “staying away because you cannot bear another cliché on Sunday.”',
+        },
+      },
+      flawed_or_custom: {
+        sourceBadge: {
+          af: 'Osmer — Vier Take & Gibson & Louw (2018) — Teologie van Klag',
+          en: 'Osmer — Four Tasks & Gibson & Louw (2018) — Theology of Lament',
+        },
+        osmerDescriptive: {
+          af: 'Toets jou eie woorde: het jy toegelaat dat sy woede oor sy sewentienjarige seun onverkort staan, sonder om God of die kerk te verdedig?',
+          en: 'Test your own words: did you allow his anger over his seventeen-year-old son to stand unedited, without defending God or the church?',
+        },
+        osmerInterpretive: {
+          af: 'Vra hoe clichés (“God het hom nodig gehad”) die breuk tussen sy seer en die geloofsgemeenskap verdiep het.',
+          en: 'Ask how clichés (“God needed him”) deepened the rupture between his hurt and the faith community.',
+        },
+        osmerNormative: {
+          af: 'Meet jou reaksie aan Gibson & Louw (2018), Louw se cura vitae en teopaschitiese deernis (oiktirmos): enige poging om verlies weg te verduidelik of terugkeer af te dwing, weerspreek die kruis-gerigte God wat saam-ly in die klag.',
+          en: 'Measure your response against Gibson & Louw (2018), Louw’s cura vitae, and theopaschitic compassion (oiktirmos): any attempt to explain away loss or force attendance contradicts the cruciform God who suffers-with inside lament.',
+        },
+        osmerPragmatic: {
+          af: 'Anker jou volgende sin in ’n oop, eerlike uitnodiging om van sy seun te vertel — sonder om ’n oplossing of kerkprogram voor te stel.',
+          en: 'Anchor your next sentence in an open, honest invitation to tell you about his son — without proposing a fix or church program.',
+        },
+        holismSummary: {
+          af: 'Hou rekening met skok, woede, skuld- of verliesvrae, gesinsimpak en geestelike vervreemding saam.',
+          en: 'Hold shock, anger, grief questions, family impact, and spiritual estrangement together.',
+        },
+        safeguardAssessment: {
+          af: 'Verwyder enige “jy moet”, “God het hom nodig gehad”, “eendag sal jy verstaan” of druk oor kerkbywoning.',
+          en: 'Remove any “you must,” “God needed him,” “one day you will understand,” or pressure to attend church.',
+        },
+        referralBoundaryNote: {
+          af: 'Verlengde of traumatiese rou raak ongeveer 10–15% van rouendes (Bonanno) — moenie kliniese sorg met gemeentelike troos probeer vervang nie. Verwysingslyne: SADAG (0800 567 567) en Lifeline (0861 322 322).',
+          en: 'Prolonged or traumatic grief affects roughly 10–15% of bereaved people (Bonanno) — do not substitute congregational comfort for clinical care. Referral lines: SADAG (0800 567 567) and Lifeline (0861 322 322).',
+        },
+        diyWorkshopTakeaway: {
+          af: 'DIY Werkswinkel-aksie: Bespreek in pare watter woorde julle sou vermy op die stoep van ’n ouer wat ’n kind verloor het, en watter een sin van mede-lydende teenwoordigheid kan oorbly.',
+          en: 'DIY Workshop Takeaway: In pairs, identify which words you would drop on the porch of a bereaved parent, and which single sentence of compassionate presence can remain.',
+        },
+      },
+    },
+  },
 ];
 
 export function pickFreshScenario(params: {
@@ -2360,6 +2893,12 @@ export function buildLocalSupervisorCritique(params: {
     params.stance === 'mutual_care' && !params.safeguards.hasIssues;
   const block = useMutualCare
     ? entry.supervisorByStance.mutual_care
+    : params.stance === 'spiritual_bypassing' &&
+      entry.supervisorByStance.spiritual_bypassing
+    ? entry.supervisorByStance.spiritual_bypassing
+    : params.stance === 'coercive_shortcut' &&
+      entry.supervisorByStance.coercive_shortcut
+    ? entry.supervisorByStance.coercive_shortcut
     : entry.supervisorByStance.flawed_or_custom;
 
   const tierPrefix =

@@ -29,6 +29,7 @@ function isValidPersona(value: unknown): value is PersonaId {
     value === 'predikant' ||
     value === 'ouderling' ||
     value === 'lidmaat' ||
+    value === 'rouende' ||
     value === 'familielid' ||
     value === 'kerkverlater' ||
     value === 'custom'
