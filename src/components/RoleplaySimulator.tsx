@@ -45,6 +45,8 @@ import type {
   SupervisorCritiqueData,
   VoiceGender,
 } from '../types/praxis';
+import { createSession, appendTurn, closeSession } from '../lib/repo';
+import type { PraxisTurn } from '../types/record';
 import { analyzeSafeguards, formatWorkshopExportText } from '../utils/safeguards';
 import { RoleplayAvatar } from './RoleplayAvatar';
 
@@ -297,11 +299,83 @@ export function RoleplaySimulator({
 
   // Turn 4 critique & completion actions
   const [critique, setCritique] = useState<SupervisorCritiqueData | null>(null);
+  const [critiqueSealed, setCritiqueSealed] = useState<boolean>(false);
+  const [critiqueRevealed, setCritiqueRevealed] = useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
+
+  // Firestore session-record lifecycle
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const openingRef = useRef<string | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+  const turnIndexRef = useRef<number>(0);
+  const closedRef = useRef<boolean>(false);
+  const personaRecordedForRef = useRef<string | null>(null);
+  const turnPanelRef = useRef<HTMLDivElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const critiqueRef = useRef<HTMLDivElement | null>(null);
 
   const selectedTierObj =
     ACADEMIC_TIERS.find((tier) => tier.id === academicTier) ?? ACADEMIC_TIERS[0];
   const activeTopic = TRACK_TOPICS.find((item) => item.id === selectedTopicId) ?? null;
+
+  const startSessionRecord = useCallback(
+    async (targetScenario: Pick<ActiveScenarioSnapshot, 'id' | 'personaId'>) => {
+      if (openingRef.current) return;
+      const launchToken = `${targetScenario.id}:${Date.now()}:${Math.random()
+        .toString(36)
+        .slice(2, 8)}`;
+      openingRef.current = launchToken;
+      turnIndexRef.current = 0;
+      closedRef.current = false;
+      personaRecordedForRef.current = null;
+      sessionIdRef.current = null;
+      setSessionError(null);
+
+      try {
+        const created = await createSession({
+          mode: 'research',
+          tierId: academicTier,
+          personaId: targetScenario.personaId,
+          scenarioId: targetScenario.id,
+          language,
+        });
+        if (openingRef.current === launchToken) {
+          sessionIdRef.current = created.id;
+          setSessionId(created.id);
+        }
+      } catch {
+        if (openingRef.current === launchToken) {
+          setSessionError(
+            isAf ? 'kon nie sessie begin nie' : 'could not start session'
+          );
+        }
+      }
+    },
+    [academicTier, isAf, language]
+  );
+
+  const recordTurn = useCallback(
+    async (
+      turn: Omit<PraxisTurn, 'index' | 'timestamp'> & { timestamp?: string }
+    ) => {
+      const activeId = sessionIdRef.current ?? sessionId;
+      if (!activeId) return;
+      const index = turnIndexRef.current++;
+      try {
+        await appendTurn(activeId, {
+          ...turn,
+          index,
+          timestamp: turn.timestamp ?? new Date().toISOString(),
+        });
+      } catch {
+        setSessionError(
+          isAf ? 'kon nie beurt stoor nie' : 'could not save turn'
+        );
+      }
+    },
+    [sessionId, isAf]
+  );
 
   const stopAllAudio = useCallback(() => {
     if (audioRef.current) {
@@ -434,13 +508,32 @@ export function RoleplaySimulator({
         })
       );
     }
-  }, [language, isAf, academicTier, scenario.id, submittedResponse]);
+
+    void startSessionRecord(scenario);
+  }, [
+    language,
+    isAf,
+    academicTier,
+    scenario.id,
+    scenario.personaId,
+    submittedResponse,
+    startSessionRecord,
+  ]);
 
   const resetRoundProgress = useCallback(() => {
     stopAllAudio();
+    openingRef.current = null;
+    sessionIdRef.current = null;
+    turnIndexRef.current = 0;
+    closedRef.current = false;
+    personaRecordedForRef.current = null;
+    setSessionId(null);
+    setSessionError(null);
     setActiveTurn(1);
     setSubmittedResponse(null);
     setCritique(null);
+    setCritiqueSealed(false);
+    setCritiqueRevealed(false);
     setCopiedNotice(false);
     setSelectedOptionIdx(0);
     setResponseMode('option');
@@ -453,8 +546,92 @@ export function RoleplaySimulator({
     lastLaunchKeyRef.current = topicLaunchKey;
     resetRoundProgress();
     setGenerationNotice(null);
-    setScenario(createInitialScenario(state));
-  }, [topicLaunchKey, resetRoundProgress, state]);
+    const nextScenario = createInitialScenario(state);
+    setScenario(nextScenario);
+    void startSessionRecord(nextScenario);
+  }, [topicLaunchKey, resetRoundProgress, startSessionRecord, state]);
+
+  // Record the persona statement once when Turn 2 is reached and a session id exists
+  useEffect(() => {
+    if (activeTurn < 2 || !sessionId) return;
+    if (personaRecordedForRef.current === sessionId) return;
+    personaRecordedForRef.current = sessionId;
+    void recordTurn({
+      speaker: 'persona',
+      text: scenario.personaStatement,
+      stance: null,
+      trustDelta: null,
+      safeguardFlags: [],
+      osmer: null,
+    });
+  }, [activeTurn, sessionId, scenario.personaStatement, recordTurn]);
+
+  // Close the session once when Turn 4 critique is revealed
+  useEffect(() => {
+    if (
+      activeTurn !== 4 ||
+      !critique ||
+      !critiqueRevealed ||
+      !sessionId ||
+      closedRef.current
+    )
+      return;
+    closedRef.current = true;
+    void closeSession(sessionId).catch(() => {
+      setSessionError(
+        isAf ? 'kon nie sessie afsluit nie' : 'could not close session'
+      );
+    });
+  }, [activeTurn, critique, critiqueRevealed, sessionId, isAf]);
+
+  const reduced = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    if (activeTurn === 4 && critique && critiqueRevealed) return;
+    const timer = window.setTimeout(() => {
+      const el = turnPanelRef.current;
+      if (!el) return;
+      el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [activeTurn, critique, critiqueRevealed]);
+
+  useEffect(() => {
+    if (activeTurn !== 4 || !critique) return;
+    const el = critiqueRef.current;
+    if (!el) return;
+    const t = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [activeTurn, critique, critiqueRevealed]);
+
+  const handleSelectOption = (idx: number) => {
+    if (responseMode !== 'option' || selectedOptionIdx === idx) return;
+    setSelectedOptionIdx(idx);
+    const el = optionRefs.current[idx];
+    if (el) {
+      el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
+  const handleUnlockCritique = () => {
+    setCritiqueRevealed(true);
+    setCritiqueSealed(false);
+    setActiveTurn(4);
+    const activeId = sessionIdRef.current ?? sessionId;
+    if (activeId && !closedRef.current) {
+      closedRef.current = true;
+      void closeSession(activeId).catch(() => {
+        setSessionError(
+          isAf ? 'kon nie sessie afsluit nie' : 'could not close session'
+        );
+      });
+    }
+  };
 
   const activeDraftText =
     responseMode === 'custom'
@@ -477,9 +654,13 @@ export function RoleplaySimulator({
     resetRoundProgress();
 
     if (nextPersona === 'custom') {
-      setScenario(
-        createInitialScenario({ ...state, selectedPersona: 'custom', selectedTopicId: null })
-      );
+      const nextScenario = createInitialScenario({
+        ...state,
+        selectedPersona: 'custom',
+        selectedTopicId: null,
+      });
+      setScenario(nextScenario);
+      void startSessionRecord(nextScenario);
       return;
     }
 
@@ -491,6 +672,7 @@ export function RoleplaySimulator({
     });
     onRecordPoolId(pickedId);
     setScenario(nextScenario);
+    void startSessionRecord(nextScenario);
   };
 
   const handleGenerateScenario = async (
@@ -500,7 +682,7 @@ export function RoleplaySimulator({
 
     if (selectedPersona === 'custom' && !effectiveLiveAi) {
       resetRoundProgress();
-      setScenario({
+      const customScenario: ActiveScenarioSnapshot = {
         ...createInitialScenario({
           ...state,
           selectedPersona: 'custom',
@@ -523,7 +705,9 @@ export function RoleplaySimulator({
           (isAf
             ? '“Ek wonder of iemand in die gemeente werklik verstaan waardeur ons gesin die afgelope jaar gaan.”'
             : '“I wonder if anyone in the congregation truly understands what our family has walked through this year.”'),
-      });
+      };
+      setScenario(customScenario);
+      void startSessionRecord(customScenario);
       return;
     }
 
@@ -587,7 +771,7 @@ export function RoleplaySimulator({
             : PERSONA_CATALOG.find((p) => p.id === selectedPersona)?.voiceGender ??
               'female';
         resetRoundProgress();
-        setScenario({
+        const liveScenario: ActiveScenarioSnapshot = {
           id: `live-${Date.now()}`,
           personaId: selectedPersona,
           voiceGender: resolvedGender,
@@ -609,7 +793,9 @@ export function RoleplaySimulator({
             sourceBadge: opt.sourceBadge,
             origin: 'live_ai',
           })),
-        });
+        };
+        setScenario(liveScenario);
+        void startSessionRecord(liveScenario);
         setIsGenerating(false);
         return;
       } catch {
@@ -634,6 +820,7 @@ export function RoleplaySimulator({
     onRecordPoolId(pickedId);
     resetRoundProgress();
     setScenario(freshScenario);
+    void startSessionRecord(freshScenario);
   };
 
   const handleRerandomizeOptions = () => {
@@ -723,13 +910,10 @@ export function RoleplaySimulator({
     setGenerationNotice(null);
     const loaded = buildScenarioFromPoolEntry(scenarioId, language);
     if (!loaded) return;
-    setSubmittedResponse(null);
-    setCritique(null);
-    setCopiedNotice(false);
-    setSelectedOptionIdx(0);
-    setResponseMode('option');
+    resetRoundProgress();
     setScenario(loaded);
     setActiveTurn(2);
+    void startSessionRecord(loaded);
   };
 
   const speakWithDeviceVoice = (text: string, gender: VoiceGender) => {
@@ -848,17 +1032,25 @@ export function RoleplaySimulator({
         : chosenOption?.origin ?? scenario.origin;
 
     const safeguards = analyzeSafeguards(text);
+    const safeguardFlags = [
+      ...safeguards.coerciveMatches.map((m) => `coercive:${m}`),
+      ...safeguards.bypassingMatches.map((m) => `bypassing:${m}`),
+      ...safeguards.redFlagMatches.map((m) => `red_flag:${m}`),
+    ];
     setSubmittedResponse({ text, stance, origin });
+    void recordTurn({
+      speaker: 'student',
+      text,
+      stance,
+      trustDelta: null,
+      safeguardFlags,
+      osmer: null,
+    });
 
     if (effectiveLiveAi) {
       setIsGenerating(true);
       setGenerationNotice(null);
       try {
-        const flags = [
-          ...safeguards.coerciveMatches.map((m) => `coercive:${m}`),
-          ...safeguards.bypassingMatches.map((m) => `bypassing:${m}`),
-          ...safeguards.redFlagMatches.map((m) => `red_flag:${m}`),
-        ];
         const resp = await fetch('/api/praxis/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -870,7 +1062,7 @@ export function RoleplaySimulator({
             generateTarget: 'supervisor_critique',
             personaStatement: scenario.personaStatement,
             participantResponse: text,
-            safeguardFlags: flags,
+            safeguardFlags,
           }),
         });
         const payload = (await resp.json()) as {
@@ -879,7 +1071,15 @@ export function RoleplaySimulator({
         };
         if (resp.ok && payload.ok && payload.data) {
           setCritique(payload.data);
-          setActiveTurn(4);
+          void recordTurn({
+            speaker: 'supervisor',
+            text: payload.data.holismSummary,
+            stance,
+            trustDelta: null,
+            safeguardFlags: [],
+            osmer: null,
+          });
+          setCritiqueSealed(true);
           setIsGenerating(false);
           return;
         }
@@ -897,7 +1097,15 @@ export function RoleplaySimulator({
       safeguards,
     });
     setCritique(localCritique);
-    setActiveTurn(4);
+    void recordTurn({
+      speaker: 'supervisor',
+      text: localCritique.holismSummary,
+      stance,
+      trustDelta: null,
+      safeguardFlags: [],
+      osmer: null,
+    });
+    setCritiqueSealed(true);
   };
 
   const handleCopyWorkshopNotes = async () => {
@@ -1149,6 +1357,17 @@ export function RoleplaySimulator({
               </button>
             )}
           </div>
+        )}
+
+        {sessionError && (
+          <p
+            role="status"
+            className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2 text-xs font-medium text-amber-950"
+          >
+            {isAf
+              ? `Sessie kon nie gestoor word nie (${sessionError}).`
+              : `Session could not be saved (${sessionError}).`}
+          </p>
         )}
 
         {/* Integrated Persona Picker with Matched Recorded AF/EN Voices */}
@@ -1447,11 +1666,11 @@ export function RoleplaySimulator({
               en: '04. Supervisor & Workshop',
             },
           ].map((step) => {
-            const isDisabled = step.turn === 4 && !critique;
+            const isDisabled = step.turn === 4 && (!critique || !critiqueRevealed);
             const isCurrent = activeTurn === step.turn;
             const isDone =
               (step.turn < 4 && activeTurn > step.turn) ||
-              (step.turn === 4 && Boolean(critique));
+              (step.turn === 4 && Boolean(critique) && critiqueRevealed);
             return (
               <button
                 key={step.turn}
@@ -1478,7 +1697,7 @@ export function RoleplaySimulator({
         </div>
 
         {/* Active Turn Stage */}
-        <div className="mt-5">
+        <div ref={turnPanelRef} className="mt-5 scroll-mt-24">
           {/* TURN 1: KONTEKS & PROFILERING */}
           {activeTurn === 1 && (
             <div className="rounded-xl border border-slate-200 bg-white p-6 lg:p-8">
@@ -1730,7 +1949,8 @@ export function RoleplaySimulator({
           )}
 
           {/* TURNS 3 & 4: 2-Zone Pastoral Encounter Layout (Pinned Persona Context + Active Response/Reflection) */}
-          {(activeTurn === 3 || (activeTurn === 4 && critique && submittedResponse)) && (
+          {(activeTurn === 3 ||
+            (activeTurn === 4 && critique && submittedResponse && critiqueRevealed)) && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
               {/* Pinned Left Column: "In Conversation With..." Reference Card */}
               <aside className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4 lg:sticky lg:top-20">
@@ -1808,7 +2028,7 @@ export function RoleplaySimulator({
               {/* Right Column: Turn 3 or Turn 4 */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-8 lg:p-8">
                 {/* TURN 3: JOU SPREEKBEURT */}
-                {activeTurn === 3 && (
+                {activeTurn === 3 && !critiqueSealed && (
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
                       <div className="flex items-center gap-3.5">
@@ -1881,10 +2101,13 @@ export function RoleplaySimulator({
                           return (
                             <button
                               key={option.id}
+                              ref={(el) => {
+                                optionRefs.current[idx] = el;
+                              }}
                               type="button"
                               aria-pressed={isSelected}
-                              onClick={() => setSelectedOptionIdx(idx)}
-                              className={`block w-full rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                              onClick={() => handleSelectOption(idx)}
+                              className={`block w-full scroll-mt-24 rounded-xl border p-4 text-left transition-colors cursor-pointer ${
                                 isSelected
                                   ? 'border-sky-700 bg-sky-50/40 shadow-sm'
                                   : 'border-slate-200 bg-white hover:border-slate-300'
@@ -2040,9 +2263,47 @@ export function RoleplaySimulator({
                   </div>
                 )}
 
+                {/* SEALED CRITIQUE GATE (RESEARCH CONDITION) */}
+                {critiqueSealed && !critiqueRevealed && (
+                  <div className="space-y-6 py-4">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                      <p className="text-sm leading-relaxed text-slate-800">
+                        {isAf
+                          ? 'Jou antwoord is aangeteken. Die studieleier se terugvoer word ontsluit wanneer jy die sessie sluit.'
+                          : 'Your answer has been recorded. The supervisor feedback unlocks when you close the session.'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleUnlockCritique}
+                        className="inline-flex items-center gap-2 rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-medium text-white hover:bg-sky-900 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {isAf
+                            ? 'Sluit sessie en ontsluit terugvoer'
+                            : 'Close session and unlock feedback'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleUnlockCritique}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>
+                          {isAf ? 'Wys my terugvoer' : 'Show me the feedback'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* TURN 4: STUDIELEIER / WERKSWINKEL-REFLEKSIE + COMPLETED STATE */}
-                {activeTurn === 4 && critique && submittedResponse && (
-                  <div>
+                {activeTurn === 4 && critique && submittedResponse && critiqueRevealed && (
+                  <div ref={critiqueRef} className="scroll-mt-24">
                     <div
                       role="status"
                       className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-teal-50 px-5 py-4"
