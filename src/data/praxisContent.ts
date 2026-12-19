@@ -56,8 +56,8 @@ export const UI_COPY = {
     },
     title: 'Koinonia Praxis: Pastoral Care Observatory',
     subtitle: {
-      af: 'Oorbrug die gaping tussen pastorale teorie en geleefde gemeentepraktyk deur gestruktureerde profilering, nie-dwingende rolspel en ’n herhaalbare werkswinkel vir onderlinge sorg.',
-      en: 'Bridge the gap between pastoral theory and lived congregational practice through structured profiling, non-coercive roleplay, and a repeatable workshop for mutual care.',
+      af: '’n Vlugnabootser vir pastorale werkers - oefen empatie op lewensgetroue scenario’s voordat dit regtig nodig is.',
+      en: 'A flight simulator for pastoral workers - practise empathy on life-like scenarios before it is truly needed.',
     },
     historyLine: {
       af: 'Van die sieketroosters (1703) tot onderlinge sorg vandag - ’n tradisie van sorg wat terugkeer na die gemeente.',
@@ -259,6 +259,36 @@ export const UI_COPY = {
       },
       {
         heading: {
+          af: 'Waarom ’n Simulator?',
+          en: 'Why a Simulator?',
+        },
+        body: {
+          af: 'Suid-Afrikaanse prakties-teologiese navorsing (onder andere Klaasen en Magezi) wys reeds lank op verskraalde pastorale sorg in gemeentes en ’n wye kloof tussen die teorie wat studente in die klaskamer leer en die morsige werklikheid waar mense werklik seerkry. Wanneer ’n student voor iemand sit wat in regte pyn verkeer, stort die teorie dikwels in duie. Statiese handboeke en tradisionele doktorale aanbevelings lees soos ’n stowwerige handleiding. Koinonia Praxis is nie ’n handboek nie — dit is ’n vlugnabootser vir pastorale werkers: ’n dinamiese, interaktiewe omgewing waar empatie geoefen, getoets en gevorm kan word voordat dit werklik nodig is.',
+          en: 'South African practical-theological research (Klaasen; Magezi) has long pointed to diminished pastoral care in congregations and a wide gap between the theory students learn in class and the messy reality where people actually hurt. When a student sits in front of someone in real pain, the theory often collapses. Static handbooks and traditional doctoral recommendations read like a stiff manual. Koinonia Praxis is not a textbook — it is a flight simulator for pastoral workers: a dynamic, interactive environment where empathy can be practised, tested and formed before it is needed.',
+        },
+      },
+      {
+        heading: {
+          af: 'Die Sagte Versorger: Dwang- en Omseiling-monitering',
+          en: 'The Gentle Communication Coach',
+        },
+        body: {
+          af: 'Die stelsel monitor reaksies intyds en spoor dwingende taal (“jy moet”, “jy behoort”, “bid net”) sowel as geestelike omseiling op — die neiging om geloof as ’n pleister te gebruik ten einde die werklike pyn te vermy. Opsporing maak nie die student beskaamd nie; dit dwing ’n rustige stilhou-oomblik af en nooi tot ’n ander, meer deernisvolle reaksie. ’n Tweede waarborg is die drievlak-grens: sodra ’n gesprek kliniese terrein betree, bring die simulasie die gesprek tot stilstand en moedig ’n etiese verwysing na ’n gepaste professionele persoon aan. Veiligheid troef geheimhouding.',
+          en: 'The system monitors responses in real time and detects coercive language (“you must”, “you should”, “just pray”) and what is called spiritual bypassing — using faith as a plaster to avoid the real pain. Detection does not shame the learner; it forces a pause and invites a different response. A second safeguard is the three-level boundary: when a conversation moves into clinical territory, the simulation stops and prompts an ethical referral to an appropriate professional. Safety overrides secrecy.',
+        },
+      },
+      {
+        heading: {
+          af: 'Skalering, Vennootskappe en die Toekoms',
+          en: 'Scaling, Partnerships and the Future',
+        },
+        body: {
+          af: 'Individuele opleiding alleen is nie genoeg nie. Ojo en Orley (2024) stel ’n omvattende strategiese raamwerk voor vir opleiding, kapasiteitsbou en samewerkende institusionele vennootskappe — universiteite en gemeenskappe kan nie langer in afgesonderde silo’s funksioneer nie. Instellings soos die Pan-African Christian University (PACU) demonstreer dit reeds in die Afrika-konteks deur aanlyn opleiding met teleterapie- en mHealth-oplossings te kombineer om opleiding na die mense toe te bring eerder as die mense na die opleiding toe. Koinonia Praxis is vir dieselfde trajek ontwerp: van ’n enkele student, na ’n kohort, na ’n netwerk van praktisyns oor uiteenlopende kontekste heen.',
+          en: 'Individual training is not enough. Ojo and Orley (2024) propose a comprehensive strategic framework for training, capacity building and collaborative institutional partnerships — universities and communities can no longer work in silos. Institutions such as the Pan-African Christian University (PACU) already demonstrate this in the African context, combining online training with tele-therapy and mHealth solutions to bring training to the people rather than the people to the training. Koinonia Praxis is built for that same trajectory: from a single learner, to a cohort, to a network of practitioners across contexts.',
+        },
+      },
+      {
+        heading: {
           af: 'Doel & Oogmerk: Teorie-na-Praktyk Brug',
           en: 'Purpose & Goal: Bridging Theory and Practice',
         },
@@ -298,6 +328,10 @@ export const UI_COPY = {
         },
       },
     ],
+    closingLine: {
+      af: 'As kunsmatige intelligensie ons gebrek aan empatie en ons neiging tot geestelike manipulasie so pynlik akkuraat kan uitwys, kan dieselfde algoritmes dalk die spieël word wat ons leer wat dit beteken om werklik menslik en opreg deernisvol te wees.',
+      en: 'If artificial intelligence can point out our lack of empathy and our tendency toward spiritual manipulation so painfully accurately, those same algorithms may become the mirror that teaches us what it means to be truly human and genuinely compassionate.',
+    },
   },
 } as const;
 

@@ -166,6 +166,12 @@ export function AboutDrawer({ isOpen, language, onClose }: AboutDrawerProps) {
                 </ul>
               </div>
             </section>
+
+            <p className="border-t border-slate-100 pt-6">
+              <span className="block border-l-2 border-sky-700 pl-3.5 text-sm italic leading-relaxed text-slate-800">
+                {t(UI_COPY.about.closingLine, language)}
+              </span>
+            </p>
           </div>
         </div>
 
