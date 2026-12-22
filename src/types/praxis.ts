@@ -1,3 +1,5 @@
+import type { RubricAssessment } from './rubric';
+
 export type SessionLanguage = 'af' | 'en';
 
 export type AcademicTierId = 'entry' | 'honours' | 'doctoral';
@@ -103,6 +105,7 @@ export interface SupervisorCritiqueData {
   safeguardAssessment: string;
   referralBoundaryNote: string;
   diyWorkshopTakeaway: string;
+  rubricAssessment?: RubricAssessment;
 }
 
 export interface SupervisorCritiqueBilingualBlock {

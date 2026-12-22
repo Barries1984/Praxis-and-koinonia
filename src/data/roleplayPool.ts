@@ -11,6 +11,7 @@ import type {
   SupervisorCritiqueData,
   VoiceGender,
 } from '../types/praxis';
+import { buildOfflineRubricAssessment } from '../utils/rubricScoring';
 
 export function resolveScenarioAudioUrl(
   entry: Pick<RoleplayScenarioPoolEntry, 'localAudioUrl' | 'localAudioByLang'>,
@@ -2932,6 +2933,11 @@ export function buildLocalSupervisorCritique(params: {
     safeguardAssessment: safeguardNote,
     referralBoundaryNote: block.referralBoundaryNote[lang],
     diyWorkshopTakeaway: block.diyWorkshopTakeaway[lang],
+    rubricAssessment: buildOfflineRubricAssessment({
+      tierId: params.tier,
+      language: lang,
+      safeguards: params.safeguards,
+    }),
   };
 }
 
@@ -2995,5 +3001,10 @@ function buildCustomSupervisorCritique(params: {
     diyWorkshopTakeaway: isAf
       ? 'DIY Werkswinkel-aksie: Gebruik hierdie pasgemaakte gevallestudie in ’n 45-minute gemeentesessie om een aktiewe sterkpunt en een sorg-gaping saam te karteer.'
       : 'DIY Workshop Takeaway: Use this custom case study in a 45-minute congregational session to map one active strength and one care gap together.',
+    rubricAssessment: buildOfflineRubricAssessment({
+      tierId: params.tier,
+      language: params.language,
+      safeguards: params.safeguards,
+    }),
   };
 }
