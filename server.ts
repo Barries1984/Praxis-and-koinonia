@@ -4,11 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import {
-  buildRubricPromptContext,
-  normalizeRubricAssessment,
-  type RawRubricModelOutput,
-} from './src/utils/rubricScoring.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3000;
@@ -29,73 +24,11 @@ interface GenerateRequestBody {
   congregationName?: string;
   activePractices?: string;
   missingGaps?: string;
-  generateTarget?:
-    | 'full_scenario'
-    | 'persona_turn'
-    | 'response_options'
-    | 'supervisor_critique'
-    | 'rubric_score';
+  generateTarget?: 'full_scenario' | 'persona_turn' | 'response_options' | 'supervisor_critique';
   personaStatement?: string;
   participantResponse?: string;
   safeguardFlags?: string[];
 }
-
-const RUBRIC_ASSESSMENT_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    criterionScores: {
-      type: Type.OBJECT,
-      properties: {
-        C1: { type: Type.INTEGER, description: 'Attentive presence score (1-4).' },
-        C2: { type: Type.INTEGER, description: 'Consent and agency score (1-4).' },
-        C3: {
-          type: Type.INTEGER,
-          description: 'Freedom from coercion and spiritual bypassing score (1-4).',
-        },
-        C4: {
-          type: Type.INTEGER,
-          description: 'Boundary and referral judgement score (1-4).',
-        },
-        C5: {
-          type: Type.INTEGER,
-          description: 'Theological and contextual grounding score (1-4).',
-        },
-      },
-      required: ['C1', 'C2', 'C3', 'C4', 'C5'],
-    },
-    evidence: {
-      type: Type.OBJECT,
-      properties: {
-        C1: { type: Type.STRING, description: 'Concise evidence from response for C1.' },
-        C2: { type: Type.STRING, description: 'Concise evidence from response for C2.' },
-        C3: { type: Type.STRING, description: 'Concise evidence from response for C3.' },
-        C4: { type: Type.STRING, description: 'Concise evidence from response for C4.' },
-        C5: { type: Type.STRING, description: 'Concise evidence from response for C5.' },
-      },
-      required: ['C1', 'C2', 'C3', 'C4', 'C5'],
-    },
-    redFlagUnaddressed: {
-      type: Type.BOOLEAN,
-      description: 'True if any clinical, abuse, or crisis red flag is present and unaddressed (Rule R1).',
-    },
-    kerkverlatersEmpiricalViolation: {
-      type: Type.BOOLEAN,
-      description: 'True only at doctoral tier if kerkverlaters are treated as empirical interview material instead of a literature lens.',
-    },
-    tierNotes: {
-      type: Type.ARRAY,
-      items: { type: Type.STRING },
-      description: 'Short tier-specific assessment notes in the session language.',
-    },
-  },
-  required: [
-    'criterionScores',
-    'evidence',
-    'redFlagUnaddressed',
-    'kerkverlatersEmpiricalViolation',
-    'tierNotes',
-  ],
-};
 
 function getAiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -210,37 +143,10 @@ async function createApp() {
       .join('\n');
 
     try {
-      if (target === 'rubric_score') {
-        const rubricContext = buildRubricPromptContext(tier, language);
-        const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `Score the participant pastoral response strictly against the rubric below.\n\n${rubricContext}\n\n${contextSummary}`,
-          config: {
-            systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            responseMimeType: 'application/json',
-            responseSchema: RUBRIC_ASSESSMENT_SCHEMA,
-          },
-        });
-
-        const parsedRaw = JSON.parse(
-          (response.text ?? '{}').trim()
-        ) as RawRubricModelOutput;
-        const normalized = normalizeRubricAssessment({
-          raw: parsedRaw,
-          tierId: tier,
-          language,
-          safeguardFlags: body.safeguardFlags ?? [],
-        });
-        res.json({ ok: true, data: normalized });
-        return;
-      }
-
       if (target === 'supervisor_critique') {
-        const rubricContext = buildRubricPromptContext(tier, language);
         const response = await ai.models.generateContent({
           model: 'gemini-4-hydrogen',
-          contents: `Evaluate the participant pastoral response and generate a concise supervisor & DIY workshop critique plus the structured rubricAssessment.\n\n${rubricContext}\n\n${contextSummary}`,
+          contents: `Evaluate the participant pastoral response and generate a concise supervisor & DIY workshop critique.\n\n${contextSummary}`,
           config: {
             systemInstruction,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -257,7 +163,6 @@ async function createApp() {
                 safeguardAssessment: { type: Type.STRING },
                 referralBoundaryNote: { type: Type.STRING },
                 diyWorkshopTakeaway: { type: Type.STRING },
-                rubricAssessment: RUBRIC_ASSESSMENT_SCHEMA,
               },
               required: [
                 'sourceBadge',
@@ -269,23 +174,13 @@ async function createApp() {
                 'safeguardAssessment',
                 'referralBoundaryNote',
                 'diyWorkshopTakeaway',
-                'rubricAssessment',
               ],
             },
           },
         });
 
-        const parsed = JSON.parse((response.text ?? '{}').trim()) as Record<
-          string,
-          unknown
-        >;
-        const rubricAssessment = normalizeRubricAssessment({
-          raw: parsed.rubricAssessment as RawRubricModelOutput | undefined,
-          tierId: tier,
-          language,
-          safeguardFlags: body.safeguardFlags ?? [],
-        });
-        res.json({ ok: true, data: { ...parsed, rubricAssessment } });
+        const parsed = JSON.parse((response.text ?? '{}').trim());
+        res.json({ ok: true, data: parsed });
         return;
       }
 
@@ -358,84 +253,6 @@ async function createApp() {
           : isAuth
           ? 'Live AI key could not be verified. Check Settings > Secrets or continue in Local/Offline Practice Mode.'
           : 'Live AI generation could not complete right now. Use Local/Offline Practice Mode to continue uninterrupted.',
-      });
-    }
-  });
-
-  app.post('/api/praxis/rubric', async (req, res) => {
-    const ai = getAiClient();
-    if (!ai) {
-      res.status(503).json({
-        ok: false,
-        code: 'API_KEY_UNAVAILABLE',
-        message:
-          'Live AI rubric scoring is not configured in this environment. Local pattern checks remain available (Rule R3).',
-      });
-      return;
-    }
-
-    const body = (req.body ?? {}) as GenerateRequestBody;
-    const participantResponse = (body.participantResponse ?? '').trim();
-    if (!participantResponse) {
-      res.status(400).json({
-        ok: false,
-        message: 'A participant response is required for rubric scoring.',
-      });
-      return;
-    }
-
-    const language = body.language === 'en' ? 'en' : 'af';
-    const tier =
-      body.academicTier === 'honours' || body.academicTier === 'doctoral'
-        ? body.academicTier
-        : 'entry';
-    const rubricContext = buildRubricPromptContext(tier, language);
-    const contextSummary = [
-      body.personaId ? `Persona ID: ${body.personaId}` : '',
-      body.personaStatement ? `Current Persona Statement: ${body.personaStatement}` : '',
-      `Participant Response: ${participantResponse}`,
-      body.safeguardFlags?.length
-        ? `Detected Safeguard Flags: ${body.safeguardFlags.join(', ')}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: `Score the participant pastoral response strictly against the rubric below.\n\n${rubricContext}\n\n${contextSummary}`,
-        config: {
-          systemInstruction:
-            language === 'af'
-              ? 'Jy is ’n Praktiese Teologie-assessor vir Koinonia Praxis. Skryf alle bewyse en notas in natuurlike, akademiese Suid-Afrikaanse Afrikaans. Moenie aanhalings of bladsynommers versin nie.'
-              : 'You are a Practical Theology assessor for Koinonia Praxis. Write all evidence and notes in clear, scholarly South African English. Never invent quotes or page numbers.',
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: RUBRIC_ASSESSMENT_SCHEMA,
-        },
-      });
-
-      const parsedRaw = JSON.parse(
-        (response.text ?? '{}').trim()
-      ) as RawRubricModelOutput;
-      const normalized = normalizeRubricAssessment({
-        raw: parsedRaw,
-        tierId: tier,
-        language,
-        safeguardFlags: body.safeguardFlags ?? [],
-      });
-      res.json({ ok: true, data: normalized });
-    } catch (error) {
-      const errMessage = error instanceof Error ? error.message : String(error);
-      const isQuota =
-        errMessage.includes('RESOURCE_EXHAUSTED') || errMessage.includes('429');
-      res.status(isQuota ? 429 : 500).json({
-        ok: false,
-        code: isQuota ? 'QUOTA_EXCEEDED' : 'SCORING_FAILED',
-        message: isQuota
-          ? 'Live AI quota reached. Offline pattern checks remain available (Rule R3).'
-          : 'Structured rubric scoring could not complete right now. Offline pattern checks remain available (Rule R3).',
       });
     }
   });

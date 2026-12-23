@@ -1,3 +1,5 @@
+import type { RubricAssessment } from './rubric';
+
 export type SessionMode = 'formative' | 'research';
 
 export interface PraxisTurn {
@@ -14,6 +16,7 @@ export interface PraxisTurn {
     normative: number;
     pragmatic: number;
   } | null;
+  assessment?: RubricAssessment | null;
 }
 
 export interface PraxisSession {

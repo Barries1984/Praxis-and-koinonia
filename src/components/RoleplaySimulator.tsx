@@ -34,8 +34,9 @@ import {
   resolveScenarioAudioUrl,
   resolveScenarioVoiceGender,
 } from '../data/roleplayPool';
-import { RUBRIC_CRITERIA } from '../data/rubric';
-import { getTierStandard } from '../utils/rubricScoring';
+import { RUBRIC_CRITERIA, TIER_STANDARDS } from '../data/rubric';
+import { scoreFromCritique } from '../utils/rubricScoring';
+import type { RubricAssessment } from '../types/rubric';
 import type {
   ActiveScenarioSnapshot,
   AvatarPreferences,
@@ -301,6 +302,7 @@ export function RoleplaySimulator({
 
   // Turn 4 critique & completion actions
   const [critique, setCritique] = useState<SupervisorCritiqueData | null>(null);
+  const [rubricAssessment, setRubricAssessment] = useState<RubricAssessment | null>(null);
   const [critiqueSealed, setCritiqueSealed] = useState<boolean>(false);
   const [critiqueRevealed, setCritiqueRevealed] = useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
@@ -500,13 +502,21 @@ export function RoleplaySimulator({
 
     if (submittedResponse && submittedResponse.origin !== 'live_ai') {
       const safeguards = analyzeSafeguards(submittedResponse.text);
-      setCritique(
-        buildLocalSupervisorCritique({
-          scenarioId: scenario.id,
-          stance: submittedResponse.stance,
-          language,
-          tier: academicTier,
+      const localResynced = buildLocalSupervisorCritique({
+        scenarioId: scenario.id,
+        stance: submittedResponse.stance,
+        language,
+        tier: academicTier,
+        safeguards,
+      });
+      setCritique(localResynced);
+      setRubricAssessment(
+        scoreFromCritique({
+          critique: localResynced,
           safeguards,
+          tier: academicTier,
+          language,
+          isLiveAi: false,
         })
       );
     }
@@ -1072,7 +1082,15 @@ export function RoleplaySimulator({
           data?: SupervisorCritiqueData;
         };
         if (resp.ok && payload.ok && payload.data) {
+          const liveAssessment = scoreFromCritique({
+            critique: payload.data,
+            safeguards,
+            tier: academicTier,
+            language,
+            isLiveAi: true,
+          });
           setCritique(payload.data);
+          setRubricAssessment(liveAssessment);
           void recordTurn({
             speaker: 'supervisor',
             text: payload.data.holismSummary,
@@ -1080,6 +1098,7 @@ export function RoleplaySimulator({
             trustDelta: null,
             safeguardFlags: [],
             osmer: null,
+            assessment: liveAssessment,
           });
           setCritiqueSealed(true);
           setIsGenerating(false);
@@ -1098,7 +1117,15 @@ export function RoleplaySimulator({
       tier: academicTier,
       safeguards,
     });
+    const localAssessment = scoreFromCritique({
+      critique: localCritique,
+      safeguards,
+      tier: academicTier,
+      language,
+      isLiveAi: false,
+    });
     setCritique(localCritique);
+    setRubricAssessment(localAssessment);
     void recordTurn({
       speaker: 'supervisor',
       text: localCritique.holismSummary,
@@ -1106,6 +1133,7 @@ export function RoleplaySimulator({
       trustDelta: null,
       safeguardFlags: [],
       osmer: null,
+      assessment: localAssessment,
     });
     setCritiqueSealed(true);
   };
@@ -2407,10 +2435,12 @@ export function RoleplaySimulator({
                       </div>
                     </div>
 
-                    {/* Structured Rubric Assessment (C1-C5) */}
-                    {critique.rubricAssessment && (() => {
-                      const rubric = critique.rubricAssessment;
-                      const standard = getTierStandard(rubric.tierId);
+                    {/* Rubric Assessment (C1-C5) from src/data/rubric.ts */}
+                    {rubricAssessment && (() => {
+                      const rubric = rubricAssessment;
+                      const standard =
+                        TIER_STANDARDS.find((s) => s.tierId === rubric.tierId) ??
+                        TIER_STANDARDS[0];
                       const isLiveScored = rubric.assessor === 'live_ai';
                       return (
                         <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/60 p-5">
@@ -2418,17 +2448,17 @@ export function RoleplaySimulator({
                             <div>
                               <p className="font-mono text-xs font-semibold text-sky-900">
                                 {isAf
-                                  ? 'Gestruktureerde Rubriek-Beoordeling (C1–C5)'
-                                  : 'Structured Rubric Assessment (C1–C5)'}
+                                  ? 'Rubriek-Beoordeling (C1–C5)'
+                                  : 'Rubric Assessment (C1–C5)'}
                               </p>
                               <p className="mt-0.5 text-xs text-slate-600">
                                 {isLiveScored
                                   ? isAf
-                                    ? `Verwagte vlak-omvang: ${standard.expectedMin}–${standard.expectedMax} / 20`
-                                    : `Expected tier range: ${standard.expectedMin}–${standard.expectedMax} / 20`
+                                    ? `Vlak-band: ${standard.expectedMin}–${standard.expectedMax} / 20`
+                                    : `Tier band: ${standard.expectedMin}–${standard.expectedMax} / 20`
                                   : isAf
-                                  ? 'Vanlyn/Plaaslike patroontoets · geen oorhoofse punt word versin nie (Reël R3)'
-                                  : 'Offline/Local pattern check · no overall grade is fabricated (Rule R3)'}
+                                  ? 'Vanlyn modus rapporteer slegs C3 en rooi-vlag-opsporing en gee nie punte vir C1, C2, C4 of C5 nie.'
+                                  : 'Offline mode reports only C3 and red-flag detection and does not score C1, C2, C4 or C5.'}
                               </p>
                             </div>
 

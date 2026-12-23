@@ -20,6 +20,7 @@ import {
   type AuthUser,
 } from './firebase';
 import type { PraxisSession, PraxisTurn, SessionMode } from '../types/record';
+import type { RubricAssessment, RubricScore, RubricTier } from '../types/rubric';
 import { makeParticipantCode } from '../utils/participantCode';
 
 export type UserRole = 'student' | 'supervisor' | 'practitioner' | 'admin';
@@ -150,6 +151,55 @@ export async function setUserRole(uid: string, role: UserRole): Promise<void> {
   }
 }
 
+function parseRubricScore(value: unknown): RubricScore | null {
+  return value === 1 || value === 2 || value === 3 || value === 4 ? value : null;
+}
+
+function parseAssessment(raw: unknown): RubricAssessment | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const obj = raw as Record<string, unknown>;
+  const tierId: RubricTier =
+    obj.tierId === 'honours' || obj.tierId === 'doctoral' ? obj.tierId : 'entry';
+  const rawScores =
+    typeof obj.criterionScores === 'object' && obj.criterionScores !== null
+      ? (obj.criterionScores as Record<string, unknown>)
+      : {};
+  const rawEvidence =
+    typeof obj.evidence === 'object' && obj.evidence !== null
+      ? (obj.evidence as Record<string, unknown>)
+      : {};
+  const cappedBy: RubricAssessment['cappedBy'] =
+    obj.cappedBy === 'red_flag' || obj.cappedBy === 'coercion'
+      ? obj.cappedBy
+      : 'none';
+  const assessor: RubricAssessment['assessor'] =
+    obj.assessor === 'live_ai' ? 'live_ai' : 'pattern_check_only';
+
+  return {
+    tierId,
+    criterionScores: {
+      C1: parseRubricScore(rawScores.C1),
+      C2: parseRubricScore(rawScores.C2),
+      C3: parseRubricScore(rawScores.C3),
+      C4: parseRubricScore(rawScores.C4),
+      C5: parseRubricScore(rawScores.C5),
+    },
+    total: typeof obj.total === 'number' ? obj.total : 0,
+    cappedBy,
+    tierNotes: Array.isArray(obj.tierNotes)
+      ? obj.tierNotes.filter((n): n is string => typeof n === 'string')
+      : [],
+    evidence: {
+      C1: typeof rawEvidence.C1 === 'string' ? rawEvidence.C1 : '',
+      C2: typeof rawEvidence.C2 === 'string' ? rawEvidence.C2 : '',
+      C3: typeof rawEvidence.C3 === 'string' ? rawEvidence.C3 : '',
+      C4: typeof rawEvidence.C4 === 'string' ? rawEvidence.C4 : '',
+      C5: typeof rawEvidence.C5 === 'string' ? rawEvidence.C5 : '',
+    },
+    assessor,
+  };
+}
+
 function parseTurn(raw: unknown, fallbackIndex: number): PraxisTurn {
   const obj =
     typeof raw === 'object' && raw !== null
@@ -186,6 +236,7 @@ function parseTurn(raw: unknown, fallbackIndex: number): PraxisTurn {
           pragmatic: Number(rawOsmer.pragmatic ?? 0),
         }
       : null,
+    assessment: parseAssessment(obj.assessment),
   };
 }
 
@@ -222,6 +273,35 @@ function parseSession(id: string, data: Record<string, unknown>): PraxisSession 
   };
 }
 
+function sanitizeAssessment(
+  assessment: RubricAssessment | null | undefined
+): RubricAssessment | null {
+  if (!assessment) return null;
+  return {
+    tierId: assessment.tierId,
+    criterionScores: {
+      C1: assessment.criterionScores.C1 ?? null,
+      C2: assessment.criterionScores.C2 ?? null,
+      C3: assessment.criterionScores.C3 ?? null,
+      C4: assessment.criterionScores.C4 ?? null,
+      C5: assessment.criterionScores.C5 ?? null,
+    },
+    total: Number.isFinite(assessment.total) ? assessment.total : 0,
+    cappedBy: assessment.cappedBy,
+    tierNotes: Array.isArray(assessment.tierNotes)
+      ? assessment.tierNotes.slice(0, 12)
+      : [],
+    evidence: {
+      C1: assessment.evidence.C1 ?? '',
+      C2: assessment.evidence.C2 ?? '',
+      C3: assessment.evidence.C3 ?? '',
+      C4: assessment.evidence.C4 ?? '',
+      C5: assessment.evidence.C5 ?? '',
+    },
+    assessor: assessment.assessor,
+  };
+}
+
 function sanitizeTurn(turn: PraxisTurn): PraxisTurn {
   return {
     index: turn.index,
@@ -241,6 +321,7 @@ function sanitizeTurn(turn: PraxisTurn): PraxisTurn {
           pragmatic: turn.osmer.pragmatic,
         }
       : null,
+    assessment: sanitizeAssessment(turn.assessment),
   };
 }
 
