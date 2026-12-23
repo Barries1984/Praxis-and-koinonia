@@ -1,7 +1,7 @@
 {
   "projectId": "gen-lang-client-0827678701",
   "appId": "1:338595621388:web:160d8d13565c16a86a9c29",
-  "apiKey": "ais-gemini-key-8471dad969d34ee@338595621388.iam.gserviceaccount.com",
+  "apiKey": "",
   "authDomain": "gen-lang-client-0827678701.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-koinoniapraxispa-22fd6d8b-f02a-47bb-beca-5a77e67ac640",
   "storageBucket": "gen-lang-client-0827678701.firebasestorage.app",
