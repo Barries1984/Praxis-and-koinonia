@@ -1,4 +1,5 @@
 import { RUBRIC_CRITERIA, RUBRIC_HARD_RULES, TIER_STANDARDS } from '../data/rubric';
+import { getExpectedTurnCount } from './levelConfig';
 import type {
   AcademicTierId,
   SafeguardAnalysis,
@@ -321,8 +322,10 @@ export function scoreFromCritique(params: {
   tier: AcademicTierId;
   language: SessionLanguage;
   isLiveAi?: boolean;
+  turnCount?: number;
 }): RubricAssessment {
-  const { critique, safeguards, tier, language, isLiveAi = false } = params;
+  const { critique, safeguards, tier, language, isLiveAi = false, turnCount } = params;
+  const expectedTurnCount = getExpectedTurnCount(tier);
   const isAf = language === 'af';
   const hasCoercionOrBypassing =
     safeguards.coerciveMatches.length > 0 || safeguards.bypassingMatches.length > 0;
@@ -429,6 +432,13 @@ export function scoreFromCritique(params: {
   if (c5.kerkverlatersCapped) {
     const docRule = findTierStandard('doctoral').tierSpecificRules[3];
     if (docRule) tierNotes.push(docRule[language]);
+  }
+  if (turnCount !== undefined && turnCount < expectedTurnCount) {
+    tierNotes.push(
+      isAf
+        ? `Rondte het ${turnCount} van die vaste ${expectedTurnCount} beurte vir hierdie vlak opgeneem.`
+        : `Round recorded ${turnCount} of the fixed ${expectedTurnCount} turns required for this tier.`
+    );
   }
 
   let total = computeWeightedTotal(tier, criterionScores);

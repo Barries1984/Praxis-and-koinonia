@@ -22,6 +22,7 @@ import {
 import type { PraxisSession, PraxisTurn, SessionMode } from '../types/record';
 import type { RubricAssessment, RubricScore, RubricTier } from '../types/rubric';
 import { makeParticipantCode } from '../utils/participantCode';
+import { getExpectedTurnCount } from '../utils/levelConfig';
 
 export type UserRole = 'student' | 'supervisor' | 'practitioner' | 'admin';
 
@@ -39,8 +40,9 @@ export interface CreateSessionInput {
   id?: string;
   ownerUid?: string;
   participantCode?: string;
-  mode: SessionMode;
+  mode?: SessionMode;
   tierId: PraxisSession['tierId'];
+  expectedTurnCount?: 3 | 4 | 5;
   personaId: string;
   scenarioId: string;
   language: PraxisSession['language'];
@@ -252,8 +254,13 @@ function parseSession(id: string, data: Record<string, unknown>): PraxisSession 
       ? data.tierId
       : 'entry';
 
-  const mode: SessionMode =
-    data.mode === 'research' ? 'research' : 'formative';
+  const mode: SessionMode = 'research';
+  const expectedTurnCount: 3 | 4 | 5 =
+    data.expectedTurnCount === 3 ||
+    data.expectedTurnCount === 4 ||
+    data.expectedTurnCount === 5
+      ? data.expectedTurnCount
+      : getExpectedTurnCount(tierId);
 
   return {
     id,
@@ -262,6 +269,7 @@ function parseSession(id: string, data: Record<string, unknown>): PraxisSession 
       typeof data.participantCode === 'string' ? data.participantCode : '',
     mode,
     tierId,
+    expectedTurnCount,
     personaId: typeof data.personaId === 'string' ? data.personaId : '',
     scenarioId: typeof data.scenarioId === 'string' ? data.scenarioId : '',
     language: data.language === 'en' ? 'en' : 'af',
@@ -339,13 +347,15 @@ export async function createSession(
     ? (assertValidId(input.id, 'session'), doc(db, 'sessions', input.id))
     : doc(collection(db, 'sessions'));
 
+  const expectedTurnCount = getExpectedTurnCount(input.tierId);
   const session: PraxisSession = {
     id: sessionRef.id,
     ownerUid,
     participantCode:
       input.participantCode?.trim() || makeParticipantCode(input.tierId),
-    mode: input.mode,
+    mode: 'research',
     tierId: input.tierId,
+    expectedTurnCount,
     personaId: input.personaId.slice(0, 64),
     scenarioId: input.scenarioId.slice(0, 128),
     language: input.language,

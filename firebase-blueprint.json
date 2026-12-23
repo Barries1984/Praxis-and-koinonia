@@ -67,13 +67,18 @@
         },
         "mode": {
           "type": "string",
-          "enum": ["formative", "research"],
-          "description": "Session recording mode."
+          "enum": ["research"],
+          "description": "Research-only session recording mode."
         },
         "tierId": {
           "type": "string",
           "enum": ["entry", "honours", "doctoral"],
           "description": "Academic or community track identifier."
+        },
+        "expectedTurnCount": {
+          "type": "number",
+          "enum": [3, 4, 5],
+          "description": "Fixed turn count for the selected tier (entry: 3, honours: 4, doctoral: 5)."
         },
         "personaId": {
           "type": "string",
@@ -102,7 +107,7 @@
         },
         "turnCount": {
           "type": "number",
-          "description": "Total number of recorded turns."
+          "description": "Total number of recorded turns (bounded to expectedTurnCount: 3, 4, or 5)."
         },
         "turns": {
           "type": "array",

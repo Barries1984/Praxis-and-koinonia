@@ -36,8 +36,14 @@ import {
 } from '../data/roleplayPool';
 import { RUBRIC_CRITERIA, TIER_STANDARDS } from '../data/rubric';
 import { scoreFromCritique } from '../utils/rubricScoring';
+import {
+  formatTurnCounter,
+  getLevelRoundConfig,
+  type RoundTurnNumber,
+} from '../utils/levelConfig';
 import type { RubricAssessment } from '../types/rubric';
 import type {
+  AcademicTierId,
   ActiveScenarioSnapshot,
   AvatarPreferences,
   OriginBadgeType,
@@ -234,6 +240,7 @@ function createInitialScenario(state: PraxisSetupState): ActiveScenarioSnapshot 
     recentPoolIds: state.recentPoolIds,
     language: state.language,
     origin: 'preset',
+    tier: state.academicTier,
   }).scenario;
 }
 
@@ -260,7 +267,20 @@ export function RoleplaySimulator({
   } = state;
   const isAf = language === 'af';
 
-  const [activeTurn, setActiveTurn] = useState<1 | 2 | 3 | 4>(1);
+  const [activeTurn, setActiveTurn] = useState<RoundTurnNumber>(1);
+  const [showingSupervisor, setShowingSupervisor] = useState<boolean>(false);
+  const [followUpDrafts, setFollowUpDrafts] = useState<{ 4: string; 5: string }>({
+    4: '',
+    5: '',
+  });
+  const [recordedStudentTurns, setRecordedStudentTurns] = useState<
+    Array<{
+      turn: RoundTurnNumber;
+      text: string;
+      stance: ResponseStance;
+      origin: OriginBadgeType;
+    }>
+  >([]);
   const [scenario, setScenario] = useState<ActiveScenarioSnapshot>(() =>
     createInitialScenario(state)
   );
@@ -308,20 +328,24 @@ export function RoleplaySimulator({
   const [critiqueRevealed, setCritiqueRevealed] = useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
-  // Firestore session-record lifecycle
+  // Firestore session-record lifecycle (degrades silently when offline)
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [sessionError, setSessionError] = useState<string | null>(null);
   const openingRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const turnIndexRef = useRef<number>(0);
   const closedRef = useRef<boolean>(false);
   const personaRecordedForRef = useRef<string | null>(null);
+  const lastTierRef = useRef<AcademicTierId>(academicTier);
   const turnPanelRef = useRef<HTMLDivElement | null>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const sealedGateRef = useRef<HTMLDivElement | null>(null);
   const critiqueRef = useRef<HTMLDivElement | null>(null);
 
   const selectedTierObj =
     ACADEMIC_TIERS.find((tier) => tier.id === academicTier) ?? ACADEMIC_TIERS[0];
+  const levelConfig = getLevelRoundConfig(academicTier);
+  const maxTurn = levelConfig.maxTurn;
+  const expectedTurnCount = levelConfig.expectedTurnCount;
   const activeTopic = TRACK_TOPICS.find((item) => item.id === selectedTopicId) ?? null;
 
   const startSessionRecord = useCallback(
@@ -335,12 +359,12 @@ export function RoleplaySimulator({
       closedRef.current = false;
       personaRecordedForRef.current = null;
       sessionIdRef.current = null;
-      setSessionError(null);
 
       try {
         const created = await createSession({
           mode: 'research',
           tierId: academicTier,
+          expectedTurnCount,
           personaId: targetScenario.personaId,
           scenarioId: targetScenario.id,
           language,
@@ -350,14 +374,10 @@ export function RoleplaySimulator({
           setSessionId(created.id);
         }
       } catch {
-        if (openingRef.current === launchToken) {
-          setSessionError(
-            isAf ? 'kon nie sessie begin nie' : 'could not start session'
-          );
-        }
+        // Degrade cleanly offline without surfacing errors or fabricating data
       }
     },
-    [academicTier, isAf, language]
+    [academicTier, expectedTurnCount, language]
   );
 
   const recordTurn = useCallback(
@@ -374,12 +394,10 @@ export function RoleplaySimulator({
           timestamp: turn.timestamp ?? new Date().toISOString(),
         });
       } catch {
-        setSessionError(
-          isAf ? 'kon nie beurt stoor nie' : 'could not save turn'
-        );
+        // Degrade cleanly offline without surfacing errors or fabricating data
       }
     },
-    [sessionId, isAf]
+    [sessionId]
   );
 
   const stopAllAudio = useCallback(() => {
@@ -536,8 +554,10 @@ export function RoleplaySimulator({
     closedRef.current = false;
     personaRecordedForRef.current = null;
     setSessionId(null);
-    setSessionError(null);
     setActiveTurn(1);
+    setShowingSupervisor(false);
+    setFollowUpDrafts({ 4: '', 5: '' });
+    setRecordedStudentTurns([]);
     setSubmittedResponse(null);
     setCritique(null);
     rubricAssessmentRef.current = null;
@@ -548,6 +568,17 @@ export function RoleplaySimulator({
     setSelectedOptionIdx(0);
     setResponseMode('option');
   }, [stopAllAudio]);
+
+  // Reset round cleanly when the academic tier changes so fixed turn counts stay coherent
+  useEffect(() => {
+    if (lastTierRef.current === academicTier) return;
+    lastTierRef.current = academicTier;
+    resetRoundProgress();
+    setGenerationNotice(null);
+    const nextScenario = createInitialScenario(state);
+    setScenario(nextScenario);
+    void startSessionRecord(nextScenario);
+  }, [academicTier, resetRoundProgress, startSessionRecord, state]);
 
   // Launch fresh matching scenario whenever a user clicks "Start This Scenario" from Step 2 Topics
   const lastLaunchKeyRef = useRef<number>(topicLaunchKey);
@@ -576,10 +607,10 @@ export function RoleplaySimulator({
     });
   }, [activeTurn, sessionId, scenario.personaStatement, recordTurn]);
 
-  // Close the session once when Turn 4 critique is revealed
+  // Close the session once when supervisor critique is revealed
   useEffect(() => {
     if (
-      activeTurn !== 4 ||
+      !showingSupervisor ||
       !critique ||
       !critiqueRevealed ||
       !sessionId ||
@@ -588,11 +619,9 @@ export function RoleplaySimulator({
       return;
     closedRef.current = true;
     void closeSession(sessionId).catch(() => {
-      setSessionError(
-        isAf ? 'kon nie sessie afsluit nie' : 'could not close session'
-      );
+      // Degrade cleanly offline without surfacing errors
     });
-  }, [activeTurn, critique, critiqueRevealed, sessionId, isAf]);
+  }, [showingSupervisor, critique, critiqueRevealed, sessionId]);
 
   const reduced = () =>
     typeof window !== 'undefined' &&
@@ -600,24 +629,35 @@ export function RoleplaySimulator({
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (activeTurn === 4 && critique && critiqueRevealed) return;
+    if (showingSupervisor && critique && critiqueRevealed) return;
+    if (critiqueSealed && !critiqueRevealed) return;
     const timer = window.setTimeout(() => {
       const el = turnPanelRef.current;
       if (!el) return;
       el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
     }, 50);
     return () => window.clearTimeout(timer);
-  }, [activeTurn, critique, critiqueRevealed]);
+  }, [activeTurn, showingSupervisor, critique, critiqueSealed, critiqueRevealed]);
 
   useEffect(() => {
-    if (activeTurn !== 4 || !critique) return;
+    if (!critiqueSealed || critiqueRevealed) return;
+    const timer = window.setTimeout(() => {
+      const el = sealedGateRef.current;
+      if (!el) return;
+      el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [critiqueSealed, critiqueRevealed]);
+
+  useEffect(() => {
+    if (!showingSupervisor || !critique || !critiqueRevealed) return;
     const el = critiqueRef.current;
     if (!el) return;
     const t = window.setTimeout(() => {
       el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
     }, 60);
     return () => window.clearTimeout(t);
-  }, [activeTurn, critique, critiqueRevealed]);
+  }, [showingSupervisor, critique, critiqueRevealed]);
 
   const handleSelectOption = (idx: number) => {
     if (responseMode !== 'option' || selectedOptionIdx === idx) return;
@@ -631,14 +671,12 @@ export function RoleplaySimulator({
   const handleUnlockCritique = () => {
     setCritiqueRevealed(true);
     setCritiqueSealed(false);
-    setActiveTurn(4);
+    setShowingSupervisor(true);
     const activeId = sessionIdRef.current ?? sessionId;
     if (activeId && !closedRef.current) {
       closedRef.current = true;
       void closeSession(activeId).catch(() => {
-        setSessionError(
-          isAf ? 'kon nie sessie afsluit nie' : 'could not close session'
-        );
+        // Degrade cleanly offline without surfacing errors
       });
     }
   };
@@ -650,9 +688,18 @@ export function RoleplaySimulator({
       ? scenario.responseOptions[selectedOptionIdx].text
       : '';
 
+  const activeTurnDraftText =
+    activeTurn === 3
+      ? activeDraftText
+      : activeTurn === 4
+      ? followUpDrafts[4]
+      : activeTurn === 5
+      ? followUpDrafts[5]
+      : '';
+
   const liveSafeguards = useMemo(
-    () => analyzeSafeguards(activeDraftText),
-    [activeDraftText]
+    () => analyzeSafeguards(activeTurnDraftText),
+    [activeTurnDraftText]
   );
 
   const effectiveLiveAi =
@@ -679,6 +726,7 @@ export function RoleplaySimulator({
       recentPoolIds: state.recentPoolIds,
       language,
       origin: 'preset',
+      tier: academicTier,
     });
     onRecordPoolId(pickedId);
     setScenario(nextScenario);
@@ -826,6 +874,7 @@ export function RoleplaySimulator({
       recentPoolIds: state.recentPoolIds,
       language,
       origin: originRequested,
+      tier: academicTier,
     });
     onRecordPoolId(pickedId);
     resetRoundProgress();
@@ -841,6 +890,7 @@ export function RoleplaySimulator({
       recentPoolIds: state.recentPoolIds,
       language,
       origin: 'randomized',
+      tier: academicTier,
     });
     onRecordPoolId(pickedId);
 
@@ -1026,35 +1076,80 @@ export function RoleplaySimulator({
   };
 
   const handleSubmitParticipantTurn = async () => {
-    const text = activeDraftText.trim();
+    const text = activeTurnDraftText.trim();
     if (!text) return;
 
     const chosenOption =
-      responseMode === 'option' && selectedOptionIdx !== null
+      activeTurn === 3 && responseMode === 'option' && selectedOptionIdx !== null
         ? scenario.responseOptions[selectedOptionIdx]
         : null;
 
     const stance: ResponseStance =
-      responseMode === 'custom' ? 'custom' : chosenOption?.stance ?? 'custom';
+      activeTurn > 3
+        ? 'custom'
+        : responseMode === 'custom'
+        ? 'custom'
+        : chosenOption?.stance ?? 'custom';
     const origin: OriginBadgeType =
-      responseMode === 'custom'
+      activeTurn > 3
+        ? 'custom'
+        : responseMode === 'custom'
         ? 'custom'
         : chosenOption?.origin ?? scenario.origin;
 
-    const safeguards = analyzeSafeguards(text);
-    const safeguardFlags = [
-      ...safeguards.coerciveMatches.map((m) => `coercive:${m}`),
-      ...safeguards.bypassingMatches.map((m) => `bypassing:${m}`),
-      ...safeguards.redFlagMatches.map((m) => `red_flag:${m}`),
+    const turnSafeguards = analyzeSafeguards(text);
+    const turnSafeguardFlags = [
+      ...turnSafeguards.coerciveMatches.map((m) => `coercive:${m}`),
+      ...turnSafeguards.bypassingMatches.map((m) => `bypassing:${m}`),
+      ...turnSafeguards.redFlagMatches.map((m) => `red_flag:${m}`),
     ];
-    setSubmittedResponse({ text, stance, origin });
+
     void recordTurn({
       speaker: 'student',
       text,
       stance,
       trustDelta: null,
-      safeguardFlags,
+      safeguardFlags: turnSafeguardFlags,
       osmer: null,
+    });
+
+    const updatedStudentTurns = [
+      ...recordedStudentTurns.filter((item) => item.turn !== activeTurn),
+      { turn: activeTurn, text, stance, origin },
+    ].sort((a, b) => a.turn - b.turn);
+    setRecordedStudentTurns(updatedStudentTurns);
+
+    // If additional level-required student turns remain (Honours Turn 4, Doctoral Turns 4-5), advance now
+    if (activeTurn < maxTurn) {
+      setActiveTurn((activeTurn + 1) as RoundTurnNumber);
+      return;
+    }
+
+    // Final student turn submitted — synthesize combined transcript, critique & rubric, then seal
+    const initialEntry = updatedStudentTurns[0];
+    const combinedText =
+      updatedStudentTurns.length === 1
+        ? updatedStudentTurns[0].text
+        : updatedStudentTurns
+            .map((entry) =>
+              isAf
+                ? `[Beurt 0${entry.turn}] ${entry.text}`
+                : `[Turn 0${entry.turn}] ${entry.text}`
+            )
+            .join('\n\n');
+
+    const safeguards = analyzeSafeguards(combinedText);
+    const safeguardFlags = [
+      ...safeguards.coerciveMatches.map((m) => `coercive:${m}`),
+      ...safeguards.bypassingMatches.map((m) => `bypassing:${m}`),
+      ...safeguards.redFlagMatches.map((m) => `red_flag:${m}`),
+    ];
+    const recordedTurnCount = 1 + updatedStudentTurns.length + 1;
+
+    setSubmittedResponse({
+      text: combinedText,
+      stance: initialEntry?.stance ?? stance,
+      origin: initialEntry?.origin ?? origin,
     });
 
     if (effectiveLiveAi) {
@@ -1071,7 +1166,7 @@ export function RoleplaySimulator({
             congregationName: profile.congregationName,
             generateTarget: 'supervisor_critique',
             personaStatement: scenario.personaStatement,
-            participantResponse: text,
+            participantResponse: combinedText,
             safeguardFlags,
           }),
         });
@@ -1086,6 +1181,7 @@ export function RoleplaySimulator({
             tier: academicTier,
             language,
             isLiveAi: true,
+            turnCount: recordedTurnCount,
           });
           setCritique(payload.data);
           rubricAssessmentRef.current = liveAssessment;
@@ -1093,7 +1189,7 @@ export function RoleplaySimulator({
           void recordTurn({
             speaker: 'supervisor',
             text: payload.data.holismSummary,
-            stance,
+            stance: initialEntry?.stance ?? stance,
             trustDelta: null,
             safeguardFlags: [],
             osmer: null,
@@ -1111,7 +1207,7 @@ export function RoleplaySimulator({
 
     const localCritique = buildLocalSupervisorCritique({
       scenarioId: scenario.id,
-      stance,
+      stance: initialEntry?.stance ?? stance,
       language,
       tier: academicTier,
       safeguards,
@@ -1122,6 +1218,7 @@ export function RoleplaySimulator({
       tier: academicTier,
       language,
       isLiveAi: false,
+      turnCount: recordedTurnCount,
     });
     setCritique(localCritique);
     rubricAssessmentRef.current = localAssessment;
@@ -1129,7 +1226,7 @@ export function RoleplaySimulator({
     void recordTurn({
       speaker: 'supervisor',
       text: localCritique.holismSummary,
-      stance,
+      stance: initialEntry?.stance ?? stance,
       trustDelta: null,
       safeguardFlags: [],
       osmer: null,
@@ -1389,17 +1486,6 @@ export function RoleplaySimulator({
               </button>
             )}
           </div>
-        )}
-
-        {sessionError && (
-          <p
-            role="status"
-            className="mt-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2 text-xs font-medium text-amber-950"
-          >
-            {isAf
-              ? `Sessie kon nie gestoor word nie (${sessionError}).`
-              : `Session could not be saved (${sessionError}).`}
-          </p>
         )}
 
         {/* Integrated Persona Picker with Matched Recorded AF/EN Voices */}
@@ -1670,62 +1756,105 @@ export function RoleplaySimulator({
           </div>
         )}
 
-        {/* 4-Turn Progress Stepper */}
-        <div
-          role="tablist"
-          aria-label={isAf ? 'Spreekbeurt-stappe' : 'Turn workflow steps'}
-          className="mt-6 grid grid-cols-2 gap-2 lg:grid-cols-4"
-        >
-          {[
-            {
-              turn: 1 as const,
-              af: '01. Konteks & Profilering',
-              en: '01. Context & Profiling',
-            },
-            {
-              turn: 2 as const,
-              af: '02. Rolspeler / Persona',
-              en: '02. Persona Speaking',
-            },
-            {
-              turn: 3 as const,
-              af: '03. Jou Spreekbeurt',
-              en: '03. Your Turn',
-            },
-            {
-              turn: 4 as const,
-              af: '04. Studieleier & Werkswinkel',
-              en: '04. Supervisor & Workshop',
-            },
-          ].map((step) => {
-            const isDisabled = step.turn === 4 && (!critique || !critiqueRevealed);
-            const isCurrent = activeTurn === step.turn;
-            const isDone =
-              (step.turn < 4 && activeTurn > step.turn) ||
-              (step.turn === 4 && Boolean(critique) && critiqueRevealed);
-            return (
-              <button
-                key={step.turn}
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                disabled={isDisabled}
-                onClick={() => setActiveTurn(step.turn)}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors ${
-                  isCurrent
-                    ? 'border-sky-700 bg-sky-800 text-white'
-                    : isDisabled
-                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
-                }`}
-              >
-                <span className="truncate">{step[language]}</span>
-                {isDone && !isCurrent && (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
+        {/* Fixed Level-Aware Turn Count Declaration & Stepper */}
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-slate-700">
+              {levelConfig.declaration[language]}
+            </span>
+            <span className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono font-semibold text-sky-900">
+              {showingSupervisor && critiqueRevealed
+                ? isAf
+                  ? `${formatTurnCounter(maxTurn, maxTurn, language)} · Studieleier`
+                  : `${formatTurnCounter(maxTurn, maxTurn, language)} · Supervisor`
+                : formatTurnCounter(activeTurn, maxTurn, language)}
+            </span>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={isAf ? 'Spreekbeurt-stappe' : 'Turn workflow steps'}
+            className={`mt-3 grid grid-cols-2 gap-2 ${
+              maxTurn === 3
+                ? 'lg:grid-cols-4'
+                : maxTurn === 4
+                ? 'lg:grid-cols-5'
+                : 'lg:grid-cols-6'
+            }`}
+          >
+            {levelConfig.steps.map((step) => {
+              const highestUnlocked = Math.max(
+                activeTurn,
+                ...recordedStudentTurns.map((tItem) =>
+                  Math.min(maxTurn, tItem.turn + 1)
+                ),
+                2
+              );
+              const isDisabled =
+                step.turn > 2 &&
+                step.turn > highestUnlocked &&
+                !critiqueRevealed;
+              const isCurrent = !showingSupervisor && activeTurn === step.turn;
+              const isDone =
+                showingSupervisor ||
+                activeTurn > step.turn ||
+                (step.turn >= 3 &&
+                  recordedStudentTurns.some((tItem) => tItem.turn === step.turn));
+              return (
+                <button
+                  key={step.turn}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  disabled={isDisabled}
+                  onClick={() => {
+                    setShowingSupervisor(false);
+                    setActiveTurn(step.turn);
+                  }}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                    isCurrent
+                      ? 'border-sky-700 bg-sky-800 text-white'
+                      : isDisabled
+                      ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+                  }`}
+                >
+                  <span className="truncate">{step.label[language]}</span>
+                  {isDone && !isCurrent && (
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0 text-teal-700"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showingSupervisor && critiqueRevealed}
+              disabled={!critique || !critiqueRevealed}
+              onClick={() => setShowingSupervisor(true)}
+              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                showingSupervisor && critiqueRevealed
+                  ? 'border-sky-700 bg-sky-800 text-white'
+                  : !critique || !critiqueRevealed
+                  ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+              }`}
+            >
+              <span className="truncate">
+                {isAf ? 'Studieleier & Rubriek' : 'Supervisor & Rubric'}
+              </span>
+              {critique && critiqueRevealed && !showingSupervisor && (
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0 text-teal-700"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Active Turn Stage */}
@@ -1980,9 +2109,8 @@ export function RoleplaySimulator({
             </div>
           )}
 
-          {/* TURNS 3 & 4: 2-Zone Pastoral Encounter Layout (Pinned Persona Context + Active Response/Reflection) */}
-          {(activeTurn === 3 ||
-            (activeTurn === 4 && critique && submittedResponse && critiqueRevealed)) && (
+          {/* TURNS 3..5 & SUPERVISOR: 2-Zone Pastoral Encounter Layout */}
+          {activeTurn >= 3 && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
               {/* Pinned Left Column: "In Conversation With..." Reference Card */}
               <aside className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4 lg:sticky lg:top-20">
@@ -2057,10 +2185,10 @@ export function RoleplaySimulator({
                 </div>
               </aside>
 
-              {/* Right Column: Turn 3 or Turn 4 */}
+              {/* Right Column: Student Turns (3, 4, 5), Sealed Gate, or Supervisor Reflection */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-8 lg:p-8">
                 {/* TURN 3: JOU SPREEKBEURT */}
-                {activeTurn === 3 && !critiqueSealed && (
+                {!showingSupervisor && activeTurn === 3 && !critiqueSealed && (
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
                       <div className="flex items-center gap-3.5">
@@ -2286,18 +2414,166 @@ export function RoleplaySimulator({
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         )}
                         <span>
-                          {isAf
-                            ? 'Voltooi & Bekyk Studieleier-Refleksie'
-                            : 'Submit Turn & View Supervisor Critique'}
+                          {activeTurn < maxTurn
+                            ? isAf
+                              ? `Teken Beurt 0${activeTurn} aan & gaan na Beurt 0${activeTurn + 1}`
+                              : `Record Turn 0${activeTurn} & continue to Turn 0${activeTurn + 1}`
+                            : isAf
+                            ? 'Dien finale beurt in & verseël sessie'
+                            : 'Submit final turn & seal session'}
                         </span>
                       </button>
                     </div>
                   </div>
                 )}
 
+                {/* FOLLOW-UP STUDENT TURNS (Honours Turn 4, Doctoral Turns 4 & 5) */}
+                {!showingSupervisor &&
+                  (activeTurn === 4 || activeTurn === 5) &&
+                  !critiqueSealed && (() => {
+                    const currentStep = levelConfig.steps.find(
+                      (s) => s.turn === activeTurn
+                    );
+                    const draftValue = followUpDrafts[activeTurn];
+                    const priorTurns = recordedStudentTurns.filter(
+                      (entry) => entry.turn < activeTurn
+                    );
+                    return (
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                          <div className="flex items-center gap-3.5">
+                            {avatarPrefs.visible && (
+                              <RoleplayAvatar
+                                role="participant"
+                                style={avatarPrefs.style}
+                                size="md"
+                                label={isAf ? 'Deelnemer / Student' : 'Participant / Student'}
+                              />
+                            )}
+                            <div>
+                              <p className="font-mono text-xs font-medium text-sky-900">
+                                {currentStep?.promptHeading[language]}
+                              </p>
+                              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                                {currentStep?.promptSub[language]}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700">
+                            {formatTurnCounter(activeTurn, maxTurn, language)}
+                          </span>
+                        </div>
+
+                        {priorTurns.length > 0 && (
+                          <div className="mt-5 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              {isAf ? 'Vorige aangetekende beurte' : 'Previously recorded turns'}
+                            </p>
+                            {priorTurns.map((entry) => (
+                              <p
+                                key={entry.turn}
+                                className="text-xs leading-relaxed text-slate-700"
+                              >
+                                <span className="font-mono font-semibold text-sky-900">
+                                  {isAf ? `Beurt 0${entry.turn}:` : `Turn 0${entry.turn}:`}
+                                </span>{' '}
+                                “{entry.text}”
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-5">
+                          <label
+                            htmlFor={`followup-turn-${activeTurn}`}
+                            className="block text-xs font-semibold text-slate-800"
+                          >
+                            {isAf
+                              ? `Jou reaksie vir Beurt 0${activeTurn}`
+                              : `Your response for Turn 0${activeTurn}`}
+                          </label>
+                          <textarea
+                            id={`followup-turn-${activeTurn}`}
+                            rows={5}
+                            value={draftValue}
+                            onChange={(e) =>
+                              setFollowUpDrafts((prev) => ({
+                                ...prev,
+                                [activeTurn]: e.target.value,
+                              }))
+                            }
+                            placeholder={currentStep?.placeholder[language] ?? ''}
+                            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                          />
+                        </div>
+
+                        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+                          <p className="font-semibold text-slate-800">
+                            {isAf ? 'Lewendige Taal- & Grenskontrole' : 'Live Language & Boundary Check'}
+                          </p>
+                          {liveSafeguards.hasIssues ? (
+                            <p className="mt-1 text-amber-900">
+                              {isAf ? 'Opgespoor:' : 'Detected:'}{' '}
+                              {[
+                                ...liveSafeguards.coerciveMatches,
+                                ...liveSafeguards.bypassingMatches,
+                                ...liveSafeguards.redFlagMatches,
+                              ].join(', ')}
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-slate-700">
+                              {isAf
+                                ? 'Geen dwingende opdragte of geestelike omseiling in hierdie beurt opgespoor nie.'
+                                : 'No coercive directives or spiritual bypassing detected in this turn.'}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveTurn((activeTurn - 1) as RoundTurnNumber)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {isAf
+                                ? `Terug na Beurt 0${activeTurn - 1}`
+                                : `Back to Turn 0${activeTurn - 1}`}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!draftValue.trim() || isGenerating}
+                            onClick={handleSubmitParticipantTurn}
+                            className="inline-flex items-center gap-2 rounded-lg bg-sky-800 px-5 py-2.5 text-sm font-medium text-white hover:bg-sky-900 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            {isGenerating ? (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            <span>
+                              {activeTurn < maxTurn
+                                ? isAf
+                                  ? `Teken Beurt 0${activeTurn} aan & gaan na Beurt 0${activeTurn + 1}`
+                                  : `Record Turn 0${activeTurn} & continue to Turn 0${activeTurn + 1}`
+                                : isAf
+                                ? 'Dien finale beurt in & verseël sessie'
+                                : 'Submit final turn & seal session'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                 {/* SEALED CRITIQUE GATE (RESEARCH CONDITION) */}
                 {critiqueSealed && !critiqueRevealed && (
-                  <div className="space-y-6 py-4">
+                  <div ref={sealedGateRef} className="space-y-6 py-4 scroll-mt-24">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
                       <p className="text-sm leading-relaxed text-slate-800">
                         {isAf
@@ -2316,7 +2592,7 @@ export function RoleplaySimulator({
                         <span>
                           {isAf
                             ? 'Sluit sessie en ontsluit terugvoer'
-                            : 'Close session and unlock feedback'}
+                            : 'Close session & unlock feedback'}
                         </span>
                       </button>
 
@@ -2333,8 +2609,8 @@ export function RoleplaySimulator({
                   </div>
                 )}
 
-                {/* TURN 4: STUDIELEIER / WERKSWINKEL-REFLEKSIE + COMPLETED STATE */}
-                {activeTurn === 4 && critique && submittedResponse && critiqueRevealed && (
+                {/* SUPERVISOR REFLECTION & RUBRIC + COMPLETED STATE */}
+                {showingSupervisor && critique && submittedResponse && critiqueRevealed && (
                   <div ref={critiqueRef} className="scroll-mt-24">
                     <div
                       role="status"

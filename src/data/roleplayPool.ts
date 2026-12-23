@@ -156,6 +156,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'predikant-voice-01',
     personaId: 'predikant',
+    levels: ['entry'],
     voiceGender: 'male',
     localAudioUrl: '/assets/aistudio/01.Tradisionele_Predikant_0dd89a9a.mp3',
     localAudioByLang: {
@@ -338,6 +339,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'predikant-1',
     personaId: 'predikant',
+    levels: ['entry', 'honours'],
     voiceGender: 'male',
     themeTag: {
       af: 'Klerikale Monopolie vs. Priesterskap van Gelowiges',
@@ -511,6 +513,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'predikant-2',
     personaId: 'predikant',
+    levels: ['doctoral'],
     voiceGender: 'male',
     themeTag: {
       af: 'Kerkverlaters as Teoretiese Lens & Geloofstwyfel',
@@ -685,6 +688,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'predikant-voice-04',
     personaId: 'predikant',
+    levels: ['honours', 'doctoral'],
     voiceGender: 'male',
     localAudioUrl: '/assets/aistudio/04.Tradisionele_Predikant_2_417d9238.mp3',
     localAudioByLang: {
@@ -868,6 +872,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'ouderling-1',
     personaId: 'ouderling',
+    levels: ['entry', 'honours'],
     voiceGender: 'female',
     themeTag: {
       af: 'Rol-oorlading, Skuldgevoelens & Gedeelde Sorg',
@@ -1041,6 +1046,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'ouderling-2',
     personaId: 'ouderling',
+    levels: ['entry', 'honours'],
     voiceGender: 'male',
     themeTag: {
       af: 'Kliniese Grenslyn & Krisis-verwysing',
@@ -1216,6 +1222,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'lidmaat-1',
     personaId: 'lidmaat',
+    levels: ['entry', 'honours'],
     voiceGender: 'female',
     themeTag: {
       af: 'Stil Eensaamheid, Werkverlies & Ongesiene Skaamte',
@@ -1389,6 +1396,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'lidmaat-2',
     personaId: 'lidmaat',
+    levels: ['honours', 'doctoral'],
     voiceGender: 'male',
     themeTag: {
       af: 'Rou ná Verlies & Geestelike Verwarring',
@@ -1562,6 +1570,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'lidmaat-voice-02',
     personaId: 'lidmaat',
+    levels: ['entry', 'honours'],
     voiceGender: 'female',
     voiceGenderByLang: {
       af: 'female',
@@ -1750,6 +1759,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'familielid-voice-03',
     personaId: 'familielid',
+    levels: ['entry', 'honours'],
     voiceGender: 'female',
     localAudioUrl: '/assets/aistudio/03.Bekommerde_Familielid_3646d280.mp3',
     localAudioByLang: {
@@ -1934,6 +1944,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'kerkverlater-voice-05',
     personaId: 'kerkverlater',
+    levels: ['doctoral'],
     voiceGender: 'female',
     voiceGenderByLang: {
       af: 'female',
@@ -2120,6 +2131,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'kerkverlater-voice-07',
     personaId: 'kerkverlater',
+    levels: ['doctoral'],
     voiceGender: 'male',
     localAudioUrl: '/assets/aistudio/07.Gelowige_Kerkverlater_11ac87b0.mp3',
     localAudioByLang: {
@@ -2303,6 +2315,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'rouende-voice-01',
     personaId: 'rouende',
+    levels: ['entry', 'honours'],
     voiceGender: 'female',
     localAudioUrl: '/assets/aistudio/08_Rouende_Lidmaat_Widow_e6b54f47.mp3',
     localAudioByLang: {
@@ -2560,6 +2573,7 @@ export const ROLEPLAY_SCENARIO_POOL: RoleplayScenarioPoolEntry[] = [
   {
     id: 'rouende-voice-02',
     personaId: 'rouende',
+    levels: ['entry', 'honours', 'doctoral'],
     voiceGender: 'male',
     localAudioUrl: '/assets/aistudio/09_Rouende_Lidmaat_Father_edf9f817.mp3',
     localAudioByLang: {
@@ -2821,10 +2835,15 @@ export function pickFreshScenario(params: {
   recentPoolIds: string[];
   language: SessionLanguage;
   origin?: OriginBadgeType;
+  tier?: AcademicTierId;
 }): { scenario: ActiveScenarioSnapshot; pickedId: string } {
-  const candidates = ROLEPLAY_SCENARIO_POOL.filter(
+  const personaCandidates = ROLEPLAY_SCENARIO_POOL.filter(
     (entry) => entry.personaId === params.personaId
   );
+  const tierMatched = params.tier
+    ? personaCandidates.filter((entry) => entry.levels.includes(params.tier!))
+    : [];
+  const candidates = tierMatched.length > 0 ? tierMatched : personaCandidates;
 
   const origin: OriginBadgeType = params.origin ?? 'randomized';
 

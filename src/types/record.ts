@@ -1,6 +1,6 @@
 import type { RubricAssessment } from './rubric';
 
-export type SessionMode = 'formative' | 'research';
+export type SessionMode = 'research';
 
 export interface PraxisTurn {
   index: number;
@@ -25,6 +25,7 @@ export interface PraxisSession {
   participantCode: string; // e.g. PRAXIS-NQF10-042
   mode: SessionMode;
   tierId: 'entry' | 'honours' | 'doctoral';
+  expectedTurnCount?: 3 | 4 | 5;
   personaId: string;
   scenarioId: string;
   language: 'af' | 'en';

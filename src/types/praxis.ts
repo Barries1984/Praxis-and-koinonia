@@ -120,6 +120,7 @@ export interface SupervisorCritiqueBilingualBlock {
 export interface RoleplayScenarioPoolEntry {
   id: string;
   personaId: Exclude<PersonaId, 'custom'>;
+  levels: AcademicTierId[];
   voiceGender: VoiceGender;
   voiceGenderByLang?: Partial<Record<SessionLanguage, VoiceGender>>;
   localAudioUrl?: string;
