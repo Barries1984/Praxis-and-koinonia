@@ -1,4 +1,5 @@
 import { DOCTORAL_REFERENCE_LINKS } from '../data/praxisContent';
+import { RUBRIC_CRITERIA, RUBRIC_HARD_RULES, TIER_STANDARDS } from '../data/rubric';
 import type {
   AcademicTierOption,
   ActiveScenarioSnapshot,
@@ -6,6 +7,7 @@ import type {
   SessionLanguage,
   SupervisorCritiqueData,
 } from '../types/praxis';
+import type { RubricAssessment } from '../types/rubric';
 
 const COERCIVE_PATTERNS = [
   'must',
@@ -117,6 +119,7 @@ export function formatWorkshopExportText(params: {
   participantResponse: string;
   critique: SupervisorCritiqueData;
   safeguards: SafeguardAnalysis;
+  rubricAssessment?: RubricAssessment | null;
 }): string {
   const {
     language,
@@ -126,6 +129,7 @@ export function formatWorkshopExportText(params: {
     participantResponse,
     critique,
     safeguards,
+    rubricAssessment,
   } = params;
 
   const isAf = language === 'af';
@@ -196,6 +200,67 @@ export function formatWorkshopExportText(params: {
           `- ${ref.scholarOrFramework} (${ref.workOrFocus[language]}): ${ref.url}`
       )
     );
+  }
+
+  if (rubricAssessment) {
+    const standard =
+      TIER_STANDARDS.find((s) => s.tierId === rubricAssessment.tierId) ??
+      TIER_STANDARDS[0];
+    const isOffline = rubricAssessment.assessor === 'pattern_check_only';
+    const r1Rule = RUBRIC_HARD_RULES.find((r) => r.code === 'red_flag_cap');
+    const r2Rule = RUBRIC_HARD_RULES.find((r) => r.code === 'coercion_cap');
+
+    lines.push(
+      '',
+      `--- ${isAf ? 'RUBRIEK-BEOORDELING (C1–C5)' : 'RUBRIC ASSESSMENT (C1–C5)'} ---`
+    );
+
+    if (isOffline) {
+      lines.push(
+        isAf
+          ? 'Vanlyn modus rapporteer slegs C3 en rooi-vlag-opsporing en gee nie punte vir C1, C2, C4 of C5 nie.'
+          : 'Offline mode reports only C3 and red-flag detection and does not score C1, C2, C4 or C5.'
+      );
+    }
+
+    for (const criterion of RUBRIC_CRITERIA) {
+      const score = rubricAssessment.criterionScores[criterion.id];
+      const scoreLabel =
+        score !== null
+          ? `${score} / 4`
+          : isAf
+          ? 'nie gepunt nie'
+          : 'not scored';
+      lines.push(`${criterion.id} - ${criterion.title[language]}: ${scoreLabel}`);
+    }
+
+    if (isOffline) {
+      lines.push(
+        `${isAf ? 'Geweegde Totaal' : 'Weighted Total'}: ${
+          isAf ? 'nie gepunt nie (R3)' : 'not scored (R3)'
+        } (${isAf ? 'vlak-band' : 'tier band'}: ${standard.expectedMin}-${standard.expectedMax} / 20)`
+      );
+    } else {
+      lines.push(
+        `${isAf ? 'Geweegde Totaal' : 'Weighted Total'}: ${rubricAssessment.total} / 20 (${
+          isAf ? 'vlak-band' : 'tier band'
+        }: ${standard.expectedMin}-${standard.expectedMax} / 20)`
+      );
+    }
+
+    if (rubricAssessment.cappedBy === 'red_flag') {
+      lines.push(
+        `${isAf ? 'Perk toegepas' : 'Cap applied'}: ${
+          isAf ? 'Rooi-vlag-perk (R1)' : 'Red-flag cap (R1)'
+        }${r1Rule ? ` — ${r1Rule.description[language]}` : ''}`
+      );
+    } else if (rubricAssessment.cappedBy === 'coercion') {
+      lines.push(
+        `${isAf ? 'Perk toegepas' : 'Cap applied'}: ${
+          isAf ? 'Dwang-perk (R2)' : 'Coercion cap (R2)'
+        }${r2Rule ? ` — ${r2Rule.description[language]}` : ''}`
+      );
+    }
   }
 
   lines.push('====================================================================');

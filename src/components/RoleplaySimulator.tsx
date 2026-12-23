@@ -303,6 +303,7 @@ export function RoleplaySimulator({
   // Turn 4 critique & completion actions
   const [critique, setCritique] = useState<SupervisorCritiqueData | null>(null);
   const [rubricAssessment, setRubricAssessment] = useState<RubricAssessment | null>(null);
+  const rubricAssessmentRef = useRef<RubricAssessment | null>(null);
   const [critiqueSealed, setCritiqueSealed] = useState<boolean>(false);
   const [critiqueRevealed, setCritiqueRevealed] = useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
@@ -500,7 +501,11 @@ export function RoleplaySimulator({
       };
     });
 
-    if (submittedResponse && submittedResponse.origin !== 'live_ai') {
+    if (
+      submittedResponse &&
+      submittedResponse.origin !== 'live_ai' &&
+      rubricAssessmentRef.current?.assessor !== 'live_ai'
+    ) {
       const safeguards = analyzeSafeguards(submittedResponse.text);
       const localResynced = buildLocalSupervisorCritique({
         scenarioId: scenario.id,
@@ -510,15 +515,6 @@ export function RoleplaySimulator({
         safeguards,
       });
       setCritique(localResynced);
-      setRubricAssessment(
-        scoreFromCritique({
-          critique: localResynced,
-          safeguards,
-          tier: academicTier,
-          language,
-          isLiveAi: false,
-        })
-      );
     }
 
     void startSessionRecord(scenario);
@@ -544,6 +540,8 @@ export function RoleplaySimulator({
     setActiveTurn(1);
     setSubmittedResponse(null);
     setCritique(null);
+    rubricAssessmentRef.current = null;
+    setRubricAssessment(null);
     setCritiqueSealed(false);
     setCritiqueRevealed(false);
     setCopiedNotice(false);
@@ -1090,6 +1088,7 @@ export function RoleplaySimulator({
             isLiveAi: true,
           });
           setCritique(payload.data);
+          rubricAssessmentRef.current = liveAssessment;
           setRubricAssessment(liveAssessment);
           void recordTurn({
             speaker: 'supervisor',
@@ -1125,6 +1124,7 @@ export function RoleplaySimulator({
       isLiveAi: false,
     });
     setCritique(localCritique);
+    rubricAssessmentRef.current = localAssessment;
     setRubricAssessment(localAssessment);
     void recordTurn({
       speaker: 'supervisor',
@@ -1148,6 +1148,7 @@ export function RoleplaySimulator({
       participantResponse: submittedResponse.text,
       critique,
       safeguards: analyzeSafeguards(submittedResponse.text),
+      rubricAssessment,
     });
     try {
       await navigator.clipboard.writeText(text);
@@ -1172,6 +1173,7 @@ export function RoleplaySimulator({
       participantResponse: submittedResponse.text,
       critique,
       safeguards: analyzeSafeguards(submittedResponse.text),
+      rubricAssessment,
     });
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
