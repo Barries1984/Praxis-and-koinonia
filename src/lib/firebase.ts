@@ -10,7 +10,16 @@ import {
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const apiKey = import.meta.env.VITE_FIREBASE_API_KEY?.trim();
+
+if (!apiKey) {
+  throw new Error('VITE_FIREBASE_API_KEY is required');
+}
+
+const app = initializeApp({
+  ...firebaseConfig,
+  apiKey,
+});
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
